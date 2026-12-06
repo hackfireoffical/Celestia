@@ -17,13 +17,18 @@ on:
         description: "Version to release, e.g. 3.0.0 (blank = newest CHANGELOG entry)"
         type: string
         required: false
+        # Every input needs an explicit default: the dispatch API rejects a
+        # declared input that is absent from the payload.
+        default: ""
       upload_modrinth:
         description: "Upload to Modrinth? (yes/no)"
         type: boolean
+        required: false
         default: false
       mc_to:
         description: "Highest Minecraft version to tag on Modrinth"
         type: string
+        required: false
         default: "26.3"
 
 permissions:
@@ -59,13 +64,16 @@ jobs:
       - uses: actions/checkout@v4
       - id: ver
         name: Resolve the version and write the release notes
+        env:
+          # Passed through env, never interpolated into the script.
+          INPUT_VERSION: ${{ inputs.version }}
+          INPUT_MC_TO: ${{ inputs.mc_to }}
         run: |
           set -euo pipefail
           if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
             V="${GITHUB_REF_NAME#v}"
-          elif [[ -n "${{ inputs.version }}" ]]; then
-            V="${{ inputs.version }}"
-            V="${V#v}"
+          elif [[ -n "${INPUT_VERSION:-}" ]]; then
+            V="${INPUT_VERSION#v}"
           else
             V="$(python3 tools/changelog_section.py --latest-version)"
           fi
@@ -174,7 +182,7 @@ jobs:
         env:
           MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
           MC_FROM: "1.20.1"
-          MC_TO: ${{ inputs.mc_to || '26.3' }}
+          MC_TO: ${{ inputs.mc_to }}
           VERSION: ${{ needs.prepare.outputs.version }}
         run: |
           set -euo pipefail

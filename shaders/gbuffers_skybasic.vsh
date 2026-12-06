@@ -1,3 +1,9 @@
 #version 120
-varying vec3 vRay; uniform mat4 gbufferModelViewInverse;
-void main(){ gl_Position=ftransform(); vRay=normalize(mat3(gbufferModelViewInverse)*(gl_ModelViewMatrix*gl_Vertex).xyz); }
+/*
+ * Celestia — gbuffers_skybasic.vsh
+ * Purpose : the sky dome and star geometry. The view ray is rebuilt in the
+ *           fragment stage from the screen position, which is robust on every
+ *           driver (transforming the far-plane vertex gives a ~zero vector).
+ * Author  : Celestia contributors (HackFire). License: MIT.
+ */
+void main() { gl_Position = ftransform(); }

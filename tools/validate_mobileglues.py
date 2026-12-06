@@ -64,7 +64,7 @@ def remove_mobileglues_binding_qualifiers(source: str) -> str:
 def main() -> int:
     for tool in ("glslangValidator", "spirv-cross"):
         try:
-            subprocess.run([tool, "--version"], capture_output=True, check=True)
+            subprocess.run([tool, "--help" if tool == "spirv-cross" else "--version"], capture_output=True, check=True)
         except (OSError, subprocess.CalledProcessError):
             print(f"error: {tool} is required", file=sys.stderr)
             return 2

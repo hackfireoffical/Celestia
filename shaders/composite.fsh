@@ -1,7 +1,8 @@
-#version 320 es
+#version 330 compatibility
+#ifdef MG_MOBILEGLUES
 precision highp float;
 precision highp int;
-// GLSL ES 3.20 compatibility for legacy shader-pack sampling calls.
+#endif
 #define texture2D texture
 /* RENDERTARGETS: 0,4 */
 /*

@@ -40,7 +40,7 @@ mat3 cotangentFrame(vec3 n, vec3 p, vec2 uv) {
 
 void main() {
     /* ------------------------------------------------------------ albedo -- */
-    vec4 tex = texture2D(texture, vTex) * vColor;
+    vec4 tex = texture2D(gtexture, vTex) * vColor;
 #if !defined(WATER) && !defined(GLINT)
     if (tex.a < 0.10) discard;
 #endif

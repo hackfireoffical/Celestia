@@ -107,6 +107,68 @@ PROFILES: dict[str, dict] = {
 }
 
 
+# GL blend functions Iris accepts in a `blend.<pass>` directive. Anything else
+# makes Iris call .get() on an empty Optional and abort the pack load with
+# NoSuchElementException("No value present"), so every one is listed here.
+BLEND_FUNCTIONS = {
+    "ZERO", "ONE", "SRC_COLOR", "ONE_MINUS_SRC_COLOR", "DST_COLOR", "ONE_MINUS_DST_COLOR",
+    "SRC_ALPHA", "ONE_MINUS_SRC_ALPHA", "DST_ALPHA", "ONE_MINUS_DST_ALPHA", "SRC_ALPHA_SATURATE",
+}
+# AlphaTestFunction names Iris understands.
+ALPHA_TEST_FUNCTIONS = {
+    "ALWAYS", "NEVER", "LESS", "EQUAL", "LEQUAL", "GREATER", "NOTEQUAL", "GEQUAL",
+}
+
+
+def check_properties() -> list[str]:
+    """Reject render-state directives Iris/OptiFine cannot parse.
+
+    A bad `blend.*` value does not degrade gracefully: Iris throws while loading the
+    pack and the player only sees "No value present". Catch it here instead.
+    """
+    problems: list[str] = []
+    path = ROOT / "shaders.properties"
+    if not path.is_file():
+        return [f"{path} is missing"]
+    for lineno, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        stripped = line.strip()
+        if not stripped or stripped.startswith("#") or "=" not in stripped:
+            continue
+        key, _, value = stripped.partition("=")
+        key, value = key.strip(), value.strip()
+        if key.startswith("blend."):
+            if value == "off":
+                continue
+            tokens = value.split()
+            if len(tokens) != 4:
+                problems.append(
+                    f"shaders.properties:{lineno} {key} needs `off` or four blend functions "
+                    f"(srcRgb dstRgb srcAlpha dstAlpha), got {value!r}"
+                )
+            for token in tokens:
+                if token not in BLEND_FUNCTIONS:
+                    problems.append(
+                        f"shaders.properties:{lineno} {key}: {token!r} is not a GL blend function"
+                    )
+        elif key.startswith("alphaTest."):
+            if value in ("true", "false", "off"):
+                continue
+            tokens = value.split()
+            if len(tokens) != 2 or tokens[0] not in ALPHA_TEST_FUNCTIONS:
+                problems.append(
+                    f"shaders.properties:{lineno} {key} needs true/false/off or `<function> <ref>`, "
+                    f"got {value!r}"
+                )
+            else:
+                try:
+                    float(tokens[1])
+                except ValueError:
+                    problems.append(
+                        f"shaders.properties:{lineno} {key}: alpha test reference {tokens[1]!r} is not a number"
+                    )
+    return problems
+
+
 def expand(path: pathlib.Path, stack: tuple[pathlib.Path, ...] = ()) -> str:
     """Return the source of *path* with every #include expanded recursively."""
     path = path.resolve()
@@ -209,6 +271,13 @@ def main() -> int:
         print("error: glslangValidator is not on PATH", file=sys.stderr)
         return 2
 
+    problems = check_properties()
+    if problems:
+        for problem in problems:
+            print(f"FAIL {problem}", file=sys.stderr)
+        print(f"\n{len(problems)} properties problem(s)", file=sys.stderr)
+        return 1
+
     all_stages = stages(ROOT)
     profiles = {args.profile: PROFILES[args.profile]} if args.profile else PROFILES
     failures = 0
@@ -235,7 +304,8 @@ def main() -> int:
     if failures:
         print(f"\n{failures} failure(s)")
         return 1
-    print("\nall stages compiled for every profile")
+    print("\nshaders.properties render state is valid")
+    print("all stages compiled for every profile")
     return 0
 
 

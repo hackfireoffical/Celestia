@@ -68,6 +68,10 @@ GLSL 1.20), with a real rendering pipeline behind it.
 - The in-place rewrite of `lib/settings.glsl` in the validator.
 
 ### Fixed
+- The pack no longer fails to load in Iris with "No value present". `shaders.properties` declared
+  `blend.*=on`, which Iris parses as a list of GL blend functions and rejects by throwing
+  `NoSuchElementException`; the overrides were removed (Minecraft's defaults already match) and
+  `tools/validate_shaders.py` now rejects any `blend.*`/`alphaTest.*` value Iris cannot parse.
 - `shadowDistort()` dropped the outer ~35 % of the shadow map, so distant shadows silently disappeared.
   The distortion is now normalised so the map corner maps exactly onto the corner.
 - The distortion was applied to clip-space `xy` instead of NDC, so the shadow writer and reader disagreed.

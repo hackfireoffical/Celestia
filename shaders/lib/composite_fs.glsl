@@ -36,6 +36,9 @@ const bool colortex4Clear = false;
 
 in vec2 texcoord;
 
+layout(location = 0) out vec4 celestiaColor;
+layout(location = 1) out vec4 celestiaHistory;
+
 vec3 viewPosAt(vec2 uv, float depth) {
     return viewPosFromDepth(uv, depth, gbufferProjectionInverse);
 }
@@ -276,8 +279,8 @@ void main() {
 
     /* ---- output ---- */
     color = hdrClamp(max(sanitize3(color), vec3(0.0)));
-    gl_FragData[0] = vec4(color, 1.0);
+    celestiaColor = vec4(color, 1.0);
 #if defined(TAA)
-    gl_FragData[1] = vec4(color, 1.0);
+    celestiaHistory = vec4(color, 1.0);
 #endif
 }

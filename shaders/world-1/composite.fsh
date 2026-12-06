@@ -1,7 +1,4 @@
-#version 320 es
-precision highp float;
-precision highp int;
-#define texture2D texture
+#version 330 core
 /* RENDERTARGETS: 0,4 */
 /*
  * Celestia — world-1/composite.fsh

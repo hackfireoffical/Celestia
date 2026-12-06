@@ -114,7 +114,9 @@ BLEND_FUNCTIONS = {
     "ZERO", "ONE", "SRC_COLOR", "ONE_MINUS_SRC_COLOR", "DST_COLOR", "ONE_MINUS_DST_COLOR",
     "SRC_ALPHA", "ONE_MINUS_SRC_ALPHA", "DST_ALPHA", "ONE_MINUS_DST_ALPHA", "SRC_ALPHA_SATURATE",
 }
-# AlphaTestFunction names Iris understands.
+# AlphaTestFunction names Iris understands. A directive needs two parts,
+# `<function> <reference>`; Iris rejects anything shorter, including the
+# OptiFine-ish `true`/`false` spellings, with "Invalid alpha test directive".
 ALPHA_TEST_FUNCTIONS = {
     "ALWAYS", "NEVER", "LESS", "EQUAL", "LEQUAL", "GREATER", "NOTEQUAL", "GEQUAL",
 }
@@ -151,13 +153,11 @@ def check_properties() -> list[str]:
                         f"shaders.properties:{lineno} {key}: {token!r} is not a GL blend function"
                     )
         elif key.startswith("alphaTest."):
-            if value in ("true", "false", "off"):
-                continue
             tokens = value.split()
             if len(tokens) != 2 or tokens[0] not in ALPHA_TEST_FUNCTIONS:
                 problems.append(
-                    f"shaders.properties:{lineno} {key} needs true/false/off or `<function> <ref>`, "
-                    f"got {value!r}"
+                    f"shaders.properties:{lineno} {key} needs `<function> <reference>` "
+                    f"(e.g. `GREATER 0.1`), got {value!r}"
                 )
             else:
                 try:

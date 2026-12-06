@@ -12,8 +12,8 @@
 #include "/lib/uniforms.glsl"
 #include "/lib/shadow_distort.glsl"
 
-/* Iris reads this const and sizes the shadow texture to match. OptiFine uses the
- * shadowMapResolution value in shaders.properties (kept in sync). */
+/* Iris and OptiFine read this const and size the shadow texture to match. It is a
+ * GLSL const directive, not a shaders.properties key, so it has to stay here. */
 const int shadowMapResolution = SHADOW_RES;
 
 varying vec2 vTex;

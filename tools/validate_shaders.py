@@ -107,6 +107,17 @@ PROFILES: dict[str, dict] = {
 }
 
 
+# ---------------------------------------------------------------------------
+# shaders.properties render state
+#
+# Iris parses this file itself and ignores unknown keys without a word, so a
+# typo, or a setting that actually belongs in the GLSL, silently does nothing
+# and the pack renders with Iris' built-in defaults. A bad *value* is no better:
+# Iris logs it and keeps the default. The tables below are the render-state keys
+# Iris reads (common/.../shaderpack/properties/ShaderProperties.java, 1.21.11 /
+# Iris 1.10.x) together with the value shapes it accepts.
+# ---------------------------------------------------------------------------
+
 # GL blend functions Iris accepts in a `blend.<pass>` directive. Anything else
 # makes Iris call .get() on an empty Optional and abort the pack load with
 # NoSuchElementException("No value present"), so every one is listed here.
@@ -115,18 +126,119 @@ BLEND_FUNCTIONS = {
     "SRC_ALPHA", "ONE_MINUS_SRC_ALPHA", "DST_ALPHA", "ONE_MINUS_DST_ALPHA", "SRC_ALPHA_SATURATE",
 }
 # AlphaTestFunction names Iris understands. A directive needs two parts,
-# `<function> <reference>`; Iris rejects anything shorter, including the
-# OptiFine-ish `true`/`false` spellings, with "Invalid alpha test directive".
+# `<function> <reference>`, or one of the `off`/`false` spellings that disable it.
 ALPHA_TEST_FUNCTIONS = {
     "ALWAYS", "NEVER", "LESS", "EQUAL", "LEQUAL", "GREATER", "NOTEQUAL", "GEQUAL",
 }
+
+# boolean directives: `true`/`false`, and Iris also takes `1`/`0`.
+BOOLEAN_KEYS = frozenset({
+    "oldHandLight", "dynamicHandLight", "oldLighting", "shadowTerrain",
+    "shadowTranslucent", "shadowEntities", "shadowPlayer", "shadowBlockEntities",
+    "shadowLightBlockEntities", "underwaterOverlay", "sun", "moon", "stars", "sky",
+    "vignette", "backFace.solid", "backFace.cutout", "backFace.cutoutMipped",
+    "backFace.translucent", "rain.depth", "allowConcurrentCompute",
+    "beacon.beam.depth", "separateAo", "breaksAnisotropy", "voxelizeLightBlocks",
+    "separateEntityDraws", "frustum.culling", "endFlashShadows", "occlusion.culling",
+    "shadow.enabled", "skipAllRendering", "dhShadow.enabled",
+    "particles.before.deferred", "prepareBeforeShadow", "supportsColorCorrection",
+})
+BOOLEAN_VALUES = frozenset({"true", "false", "1", "0"})
+
+# directives with a fixed set of spellings.
+ENUM_KEYS = {
+    "clouds": frozenset({"off", "fast", "fancy"}),
+    "dhClouds": frozenset({"off", "on", "fancy"}),
+    "shadow.culling": frozenset({"true", "false", "reversed", "safe_zone"}),
+}
+# Iris upper-cases this one before parsing, so the spelling is not case critical.
+PARTICLE_ORDERINGS = frozenset({"before", "mixed", "after", "unset"})
+
+# plain integer values.
+INT_KEYS = frozenset({"fallbackTex", "screen.columns"})
+
+# whitespace-separated lists of option names; generate_lang.py checks the names.
+LIST_KEYS = frozenset({
+    "screen", "sliders", "profiles", "iris.features.required", "iris.features.optional",
+})
+
+# `<prefix><pass> = <value>` directives, and the shape of `<value>`.
+PASS_KEYS = {
+    "blend.": "blend",
+    "alphaTest.": "alphaTest",
+    "scale.": "scale",
+    "size.buffer.": "size.buffer",
+}
+
+# Iris takes these verbatim: conditions, custom uniforms/textures and the
+# screen layout tree.
+FREE_KEYS = frozenset({"texture.noise", "weather"})
+FREE_PREFIXES = (
+    "program.", "texture.", "customTexture.", "image.", "flip.", "variable.",
+    "uniform.", "indirect.", "bufferObject.", "screen.", "profile.",
+)
+
+# Not shaders.properties keys at all: Iris and OptiFine read these from
+# `const <type> <name> = ...;` directives inside the shader sources. Listed so
+# the error can say where the setting belongs instead of just "unknown key".
+GLSL_CONST_KEYS = frozenset({
+    "shadowMapResolution", "shadowDistance", "shadowDistanceRenderMul",
+    "shadowIntervalSize", "shadowHardwareFiltering", "shadowHardwareFiltering0",
+    "shadowHardwareFiltering1", "shadowtexNearest", "shadowtex1Nearest",
+    "shadowtexMipmap", "shadowcolor0Nearest", "shadowcolor1Nearest",
+    "shadowcolor0Mipmap", "shadowcolor1Mipmap", "sunPathRotation",
+    "generateShadowMipmap", "generateShadowColorMipmap",
+})
+
+
+def _is_number(text: str) -> bool:
+    try:
+        float(text)
+    except ValueError:
+        return False
+    return True
+
+
+def _check_pass_value(kind: str, key: str, value: str, lineno: int) -> list[str]:
+    """Check one `<prefix><pass> = <value>` directive against Iris' rules."""
+    tokens = value.split()
+    where = f"shaders.properties:{lineno}"
+    if kind == "blend":
+        if value == "off":
+            return []
+        if len(tokens) != 4:
+            return [f"{where} {key} needs `off` or four blend functions "
+                    f"(srcRgb dstRgb srcAlpha dstAlpha), got {value!r}"]
+        return [f"{where} {key}: {token!r} is not a GL blend function"
+                for token in tokens if token not in BLEND_FUNCTIONS]
+    if kind == "alphaTest":
+        # `off` and `false` map to AlphaTest.ALWAYS; anything else is a function
+        # and a reference, in that order.
+        if value in ("off", "false"):
+            return []
+        if len(tokens) != 2 or tokens[0] not in ALPHA_TEST_FUNCTIONS:
+            return [f"{where} {key} needs `off`, `false` or `<function> <reference>` "
+                    f"(e.g. `GREATER 0.1`), got {value!r}"]
+        if not _is_number(tokens[1]):
+            return [f"{where} {key}: alpha test reference {tokens[1]!r} is not a number"]
+        return []
+    if kind == "scale":
+        if len(tokens) not in (1, 3) or not all(_is_number(token) for token in tokens):
+            return [f"{where} {key} needs `<scale>` or `<scale> <offsetX> <offsetY>`, "
+                    f"got {value!r}"]
+        return []
+    # size.buffer.<pass> = <width> <height>
+    if len(tokens) != 2:
+        return [f"{where} {key} needs two tokens (width and height), got {value!r}"]
+    return []
 
 
 def check_properties() -> list[str]:
     """Reject render-state directives Iris/OptiFine cannot parse.
 
-    A bad `blend.*` value does not degrade gracefully: Iris throws while loading the
-    pack and the player only sees "No value present". Catch it here instead.
+    Covers every key Iris reads from ``shaders.properties``: an unparsable value
+    is at best ignored, and a bad ``blend.*`` value aborts the whole pack load
+    with a bare "No value present" the player cannot act on.
     """
     problems: list[str] = []
     path = ROOT / "shaders.properties"
@@ -138,34 +250,55 @@ def check_properties() -> list[str]:
             continue
         key, _, value = stripped.partition("=")
         key, value = key.strip(), value.strip()
-        if key.startswith("blend."):
-            if value == "off":
-                continue
-            tokens = value.split()
-            if len(tokens) != 4:
-                problems.append(
-                    f"shaders.properties:{lineno} {key} needs `off` or four blend functions "
-                    f"(srcRgb dstRgb srcAlpha dstAlpha), got {value!r}"
-                )
-            for token in tokens:
-                if token not in BLEND_FUNCTIONS:
-                    problems.append(
-                        f"shaders.properties:{lineno} {key}: {token!r} is not a GL blend function"
-                    )
-        elif key.startswith("alphaTest."):
-            tokens = value.split()
-            if len(tokens) != 2 or tokens[0] not in ALPHA_TEST_FUNCTIONS:
-                problems.append(
-                    f"shaders.properties:{lineno} {key} needs `<function> <reference>` "
-                    f"(e.g. `GREATER 0.1`), got {value!r}"
-                )
-            else:
-                try:
-                    float(tokens[1])
-                except ValueError:
-                    problems.append(
-                        f"shaders.properties:{lineno} {key}: alpha test reference {tokens[1]!r} is not a number"
-                    )
+        where = f"shaders.properties:{lineno}"
+
+        pass_kind = next((kind for prefix, kind in PASS_KEYS.items()
+                          if key.startswith(prefix)), None)
+        if pass_kind:
+            problems.extend(_check_pass_value(pass_kind, key, value, lineno))
+            continue
+        if key in BOOLEAN_KEYS:
+            if value not in BOOLEAN_VALUES:
+                problems.append(f"{where} {key} needs true or false (Iris also takes 1/0), "
+                                f"got {value!r}")
+            continue
+        if key in ENUM_KEYS:
+            allowed = ENUM_KEYS[key]
+            if value not in allowed:
+                problems.append(f"{where} {key} needs one of "
+                                f"{', '.join(sorted(allowed))}, got {value!r}")
+            continue
+        if key == "particles.ordering":
+            if value.lower() not in PARTICLE_ORDERINGS:
+                problems.append(f"{where} {key} needs one of "
+                                f"{', '.join(sorted(PARTICLE_ORDERINGS))}, got {value!r}")
+            continue
+        if key in INT_KEYS or (key.startswith("screen.") and key.endswith(".columns")):
+            try:
+                int(value)
+            except ValueError:
+                problems.append(f"{where} {key} needs an integer, got {value!r}")
+            continue
+        if key == "weather":
+            # `weather = <true|false> [<particles true|false>]`
+            if not 1 <= len(value.split()) <= 2 or not all(
+                    token in BOOLEAN_VALUES for token in value.split()):
+                problems.append(f"{where} {key} needs one or two booleans, got {value!r}")
+            continue
+        if key in FREE_KEYS or key in LIST_KEYS:
+            continue
+        if key in GLSL_CONST_KEYS:
+            problems.append(
+                f"{where} {key} is not read from shaders.properties; declare it as "
+                f"`const ... {key} = ...;` in a shader source instead"
+            )
+            continue
+        if any(key.startswith(prefix) for prefix in FREE_PREFIXES):
+            continue
+        problems.append(
+            f"{where} {key} is not a directive Iris or OptiFine reads from "
+            f"shaders.properties, so it has no effect"
+        )
     return problems
 
 

@@ -66,8 +66,20 @@ GLSL 1.20), with a real rendering pipeline behind it.
   into the sky, the water reflections and the fog.
 - The `SHADOW_QUALITY` option name (see *Changed*).
 - The in-place rewrite of `lib/settings.glsl` in the validator.
+- Ten keys in `shaders.properties` that neither Iris nor OptiFine reads there: `fog` (no such key in
+  either loader) and `shadowMapResolution`, `shadowDistance`, `shadowIntervalSize`, `sunPathRotation`,
+  `shadowHardwareFiltering`, `shadowtexNearest`, `shadowtex1Nearest`, `shadowcolor0Nearest` and
+  `shadowcolor0Mipmap` (both loaders take these from `const` directives in the shader sources).
+  The intended values are now declared as `const` directives in `lib/settings.glsl`, so the 128-block
+  shadow distance, 2-block interval and −24° sun path actually take effect instead of silently
+  falling back to Iris' defaults.
 
 ### Fixed
+- `tools/validate_shaders.py` now checks every render-state key in `shaders.properties`, not just
+  `blend.*`/`alphaTest.*`: boolean keys, `clouds`/`dhClouds`/`shadow.culling`/`particles.ordering`
+  enums, `fallbackTex`/`screen.*.columns` integers, `weather`, the `scale.*`/`size.buffer.*` pass
+  directives, and report-only lists. It also fails on keys no loader reads from that file, and says
+  when a key belongs in a `const` directive instead.
 - The pack no longer fails to load in Iris with "No value present". `shaders.properties` declared
   `blend.*=on`, which Iris parses as four GL blend functions and rejects by throwing
   `NoSuchElementException`; the same file also set `alphaTest.*=true`, which Iris logs as

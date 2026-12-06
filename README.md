@@ -120,8 +120,9 @@ hardware, turn on **Performance Mode** — it disables every expensive effect in
 - **Thunder flashes** are approximated from rain strength — Minecraft exposes no thunder uniform.
 - **Nether/End overrides** use the `world-1/` and `world1/` folders; a launcher that ignores dimension
   folders will show overworld lighting in those dimensions.
-- **OptiFine**: `shadowMapResolution`, `shadowDistance` and the option-driven shadow size are Iris features.
-  On OptiFine the shadow map keeps the resolution from `shaders.properties` (2048).
+- **OptiFine**: shadow quality is driven by the `const` directives in `lib/settings.glsl` and
+  `shadow.vsh` (both loaders read those), so the resolution follows `SHADOW_RES` on either; only the
+  per-profile presets are Iris-side.
 - The pack has been statically compiled for nine option profiles, but the visual result of every toggle
   still needs in-game checking on real hardware (see *Testing status* below).
 - Mobile launchers vary wildly. If a profile fails to compile, report the launcher, Minecraft, Iris and

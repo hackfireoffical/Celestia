@@ -258,4 +258,19 @@
 #endif
 
 #endif /* CELESTIA_DERIVED_GLSL */
+
+/* -------------------------------------------------------------- shadow state */
+// Iris and OptiFine read these from `const` directives in the program sources;
+// they are not shaders.properties keys, so putting them there does nothing.
+// Declared once here (shadowMapResolution lives in shadow.vsh because SHADOW_RES
+// drives it) so the validator can prove every shadow setting actually applies.
+const float shadowDistance = 128.0;
+const float shadowIntervalSize = 2.0;
+const float sunPathRotation = -24.0;
+const bool shadowHardwareFiltering = false;
+const bool shadowtexNearest = true;
+const bool shadowtex1Nearest = true;
+const bool shadowcolor0Nearest = false;
+const bool shadowcolor0Mipmap = false;
+
 #endif /* CELESTIA_SETTINGS_GLSL */

@@ -1,4 +1,6 @@
-#version 120
+#version 320 es
+precision highp float;
+precision highp int;
 /* DRAWBUFFERS:04 */
 /*
  * Celestia — composite.fsh

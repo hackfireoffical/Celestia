@@ -1,6 +1,8 @@
 #version 320 es
 precision highp float;
 precision highp int;
+// GLSL ES 3.20 removed the legacy texture2D() alias.
+#define texture2D texture
 /* DRAWBUFFERS:04 */
 /*
  * Celestia — composite.fsh

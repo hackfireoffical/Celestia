@@ -45,11 +45,11 @@ jobs:
           else V="0.0.0-${GITHUB_SHA::7}"; fi
           echo "version=$V" >> "$GITHUB_OUTPUT"
       - name: Zip (shaders/ must sit at the zip root, do not unzip in-game)
-        run: zip -r "Celestia_Mobile_${{ steps.ver.outputs.version }}.zip" shaders LICENSE README.md
+        run: zip -r "Celestia_${{ steps.ver.outputs.version }}.zip" shaders LICENSE README.md CHANGELOG.md
       - uses: actions/upload-artifact@v4
         with:
-          name: Celestia_Mobile_${{ steps.ver.outputs.version }}
-          path: Celestia_Mobile_*.zip
+          name: Celestia_${{ steps.ver.outputs.version }}
+          path: Celestia_*.zip
 
   release:
     if: startsWith(github.ref, 'refs/tags/v')
@@ -80,4 +80,4 @@ jobs:
           MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
           MC_FROM: "1.20.1"
           MC_TO: ${{ inputs.mc_to || '26.3' }}
-        run: python3 tools/publish_modrinth.py dist/Celestia_Mobile_${{ needs.package.outputs.version }}.zip "${{ needs.package.outputs.version }}"
+        run: python3 tools/publish_modrinth.py dist/Celestia_${{ needs.package.outputs.version }}.zip "${{ needs.package.outputs.version }}"

@@ -1,8 +1,6 @@
-#version 330 compatibility
-#ifdef MG_MOBILEGLUES
+#version 320 es
 precision highp float;
 precision highp int;
-#endif
 #define texture2D texture
 /* RENDERTARGETS: 0,4 */
 /*

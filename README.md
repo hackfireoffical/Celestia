@@ -153,6 +153,21 @@ zip -r Celestia_3.0.0.zip shaders LICENSE README.md CHANGELOG.md
 It expands `#include`s exactly like Iris, rewrites option values the way the GUI does, and injects the
 Iris buffer-format tokens so `const int colortexNFormat = …` lines compile.
 
+## Releasing
+
+Releases are driven by the **Release Celestia** workflow:
+
+1. Add the version's section to [CHANGELOG.md](CHANGELOG.md) (`## [3.1.0] — …`) and push it to `main`.
+2. Actions → **Release Celestia** → *Run workflow*.
+   - **version** — leave blank to use the newest changelog entry, or type `3.1.0`.
+   - **Upload to Modrinth? (yes/no)** — tick it only if you have a `MODRINTH_TOKEN` secret and want
+     the version published there; leave it unticked and the release stays on GitHub.
+3. The workflow validates every shader profile, builds `Celestia_<version>.zip`, creates the `v<version>`
+   tag, and publishes the GitHub release using the changelog section as its notes.
+
+Pushing a `v*` tag by hand releases that tag too, but never uploads to Modrinth — that only happens when
+the box is ticked.
+
 ## Automated compatibility checks
 
 GitHub Actions runs the compatibility workflow whenever shader files or this README change. It discovers the

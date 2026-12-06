@@ -1,18 +1,26 @@
-name: Release Celestia (universal 1.20.1 - 26.3)
+name: Release Celestia
 
+# Two ways to ship a version, both of which end in a tag, a GitHub release and
+# (optionally) a Modrinth upload:
+#   * push a tag  v3.0.0          -> release built from that tag
+#   * Actions -> Release Celestia -> Run workflow
+#                                -> the workflow creates the tag for you and
+#                                   asks whether to upload to Modrinth (yes/no)
+# The release body is taken from CHANGELOG.md, so the notes and the repository
+# never drift apart.
 on:
-  # Per-push compatibility checks live in compatibility.yml; this one ships releases.
   push:
     tags: ["v*"]
   workflow_dispatch:
     inputs:
-      publish_modrinth:
-        description: "Publish to Modrinth (needs MODRINTH_TOKEN secret)"
+      version:
+        description: "Version to release, e.g. 3.0.0 (blank = newest CHANGELOG entry)"
+        type: string
+        required: false
+      upload_modrinth:
+        description: "Upload to Modrinth? (yes/no)"
         type: boolean
         default: false
-      version_number:
-        description: "Version number (default: 0.0.0-<short sha>)"
-        type: string
       mc_to:
         description: "Highest Minecraft version to tag on Modrinth"
         type: string
@@ -21,53 +29,126 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   validate:
+    name: Validate shaders
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - name: Install glslang
-        run: sudo apt-get update && sudo apt-get install -y glslang-tools
-      - name: Compile all shaders (default, low, high, effects-off)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y glslang-tools
+      - name: Check the option tree and language files
+        run: python3 tools/generate_lang.py --check
+      - name: Compile every shader stage for every quality profile
         run: python3 tools/validate_shaders.py
 
-  package:
+  prepare:
+    name: Resolve version and notes
     needs: validate
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.ver.outputs.version }}
+      tag: v${{ steps.ver.outputs.version }}
     steps:
       - uses: actions/checkout@v4
       - id: ver
+        name: Resolve the version and write the release notes
         run: |
-          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then V="${GITHUB_REF_NAME#v}";
-          elif [[ -n "${{ inputs.version_number }}" ]]; then V="${{ inputs.version_number }}";
-          else V="0.0.0-${GITHUB_SHA::7}"; fi
+          set -euo pipefail
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            V="${GITHUB_REF_NAME#v}"
+          elif [[ -n "${{ inputs.version }}" ]]; then
+            V="${{ inputs.version }}"
+            V="${V#v}"
+          else
+            V="$(python3 tools/changelog_section.py --latest-version)"
+          fi
+          echo "releasing $V"
+          # Fails the run when CHANGELOG.md has no section for this version, so a
+          # release is never published with empty notes.
+          python3 tools/changelog_section.py "$V" > RELEASE_NOTES.md
           echo "version=$V" >> "$GITHUB_OUTPUT"
-      - name: Zip (shaders/ must sit at the zip root, do not unzip in-game)
-        run: zip -r "Celestia_${{ steps.ver.outputs.version }}.zip" shaders LICENSE README.md CHANGELOG.md
+      - name: Show the notes that will be published
+        run: head -20 RELEASE_NOTES.md
       - uses: actions/upload-artifact@v4
         with:
-          name: Celestia_${{ steps.ver.outputs.version }}
+          name: release-notes
+          path: RELEASE_NOTES.md
+          retention-days: 7
+
+  package:
+    name: Package shader ZIP
+    needs: prepare
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Zip (shaders/ must sit at the zip root, do not unzip in-game)
+        run: |
+          set -euo pipefail
+          V="${{ needs.prepare.outputs.version }}"
+          zip -r "Celestia_${V}.zip" shaders LICENSE README.md CHANGELOG.md
+          unzip -l "Celestia_${V}.zip" | tail -3
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Celestia_${{ needs.prepare.outputs.version }}
           path: Celestia_*.zip
 
   release:
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: package
+    name: Tag and publish the release
+    needs: [prepare, package]
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/download-artifact@v4
         with:
           path: dist
           merge-multiple: true
-      - uses: softprops/action-gh-release@v2
+
+      - name: Restore the notes next to the workspace
+        run: cp dist/RELEASE_NOTES.md RELEASE_NOTES.md
+
+      - name: Create the tag (manual runs only)
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          TAG: ${{ needs.prepare.outputs.tag }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git rev-parse -q --verify "refs/tags/${TAG}" >/dev/null; then
+            echo "::warning::tag ${TAG} already exists; updating that release instead"
+          else
+            git tag -a "${TAG}" -F RELEASE_NOTES.md
+            # Pushed with GITHUB_TOKEN, so this does NOT retrigger the push:tags
+            # run and cannot start a second release of the same version.
+            git push origin "${TAG}"
+          fi
+
+      - name: Publish the GitHub release
+        uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ needs.prepare.outputs.tag }}
+          name: Celestia ${{ needs.prepare.outputs.version }}
+          body_path: RELEASE_NOTES.md
           files: dist/*.zip
-          generate_release_notes: true
+          fail_on_unmatched_files: true
+          make_latest: true
 
   modrinth:
-    if: startsWith(github.ref, 'refs/tags/v') || inputs.publish_modrinth
-    needs: package
+    name: Upload to Modrinth
+    needs: [prepare, package, release]
+    # Only when the run explicitly asks for it: manual runs tick "Upload to
+    # Modrinth? (yes/no)", and tag pushes stay on GitHub unless you dispatch a
+    # run with the box ticked. Nothing is ever published by surprise.
+    if: inputs.upload_modrinth == true
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -75,9 +156,27 @@ jobs:
         with:
           path: dist
           merge-multiple: true
+
+      - name: Check for the Modrinth token
+        id: token
+        env:
+          MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+        run: |
+          if [[ -z "${MODRINTH_TOKEN}" ]]; then
+            echo "::warning::MODRINTH_TOKEN is not set (Settings -> Secrets -> Actions); skipping the upload"
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Publish to Modrinth (every release from 1.20.1 up to MC_TO)
+        if: steps.token.outputs.ready == 'true'
         env:
           MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
           MC_FROM: "1.20.1"
           MC_TO: ${{ inputs.mc_to || '26.3' }}
-        run: python3 tools/publish_modrinth.py dist/Celestia_${{ needs.package.outputs.version }}.zip "${{ needs.package.outputs.version }}"
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          set -euo pipefail
+          CHANGELOG="$(cat dist/RELEASE_NOTES.md)" \
+            python3 tools/publish_modrinth.py "dist/Celestia_${VERSION}.zip" "${VERSION}"

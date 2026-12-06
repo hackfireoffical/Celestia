@@ -25,7 +25,7 @@ def main():
     zip_path, version = sys.argv[1], sys.argv[2]
     project_id = get(f"/project/{SLUG}")["id"]
     data = {
-        "name": f"Celestia Mobile {version}",
+        "name": f"Celestia {version}",
         "version_number": version,
         "changelog": os.environ.get("CHANGELOG", "See GitHub release notes."),
         "dependencies": [],

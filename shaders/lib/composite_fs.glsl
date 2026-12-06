@@ -34,7 +34,7 @@ const bool colortex4Clear = false;
   #define GR_SAMPLES (GODRAY_SAMPLES + 6)
 #endif
 
-varying vec2 texcoord;
+in vec2 texcoord;
 
 vec3 viewPosAt(vec2 uv, float depth) {
     return viewPosFromDepth(uv, depth, gbufferProjectionInverse);

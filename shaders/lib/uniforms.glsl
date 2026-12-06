@@ -52,7 +52,7 @@ uniform float heldBlockLightValue2;     // off hand light level 0..15
 uniform float centerDepthSmooth;        // DOF focus aid
 
 /* ---- textures ---- */
-uniform sampler2D texture;              // gbuffer texture bound by Iris
+uniform sampler2D gtexture;             // block/entity atlas. Not named "texture": after Iris rewrites texture2D() to texture() for GLSL 330, a variable called texture shadows the builtin and the shader fails to compile (seen on Android GL translators)
 uniform sampler2D lightmap;
 uniform sampler2D depthtex0;            // all geometry
 uniform sampler2D depthtex1;            // opaque geometry only

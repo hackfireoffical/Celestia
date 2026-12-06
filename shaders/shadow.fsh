@@ -9,11 +9,11 @@
 #include "/lib/settings.glsl"
 #include "/lib/common.glsl"
 
-uniform sampler2D texture;
+uniform sampler2D gtexture;
 varying vec2 vTex;
 
 void main() {
-    vec4 t = texture2D(texture, vTex);
+    vec4 t = texture2D(gtexture, vTex);
     if (t.a < 0.10) discard;
 #if defined(COLORED_SHADOWS)
     vec3 tint = t.rgb * gl_Color.rgb;

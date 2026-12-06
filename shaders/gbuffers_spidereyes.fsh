@@ -11,7 +11,7 @@
 varying vec2 vTex;
 varying vec4 vColor;
 void main() {
-    vec4 t = texture2D(texture, vTex) * vColor;
+    vec4 t = texture2D(gtexture, vTex) * vColor;
     if (t.a < 0.05) discard;
     gl_FragData[0] = vec4(t.rgb * 1.6, 1.0);
     gl_FragData[1] = vec4(0.5, 1.0, 0.5, 1.0);   // full emissive mask -> blooms

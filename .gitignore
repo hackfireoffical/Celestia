@@ -13,3 +13,7 @@ Thumbs.db
 *.log
 dist/
 build/
+
+# Python tooling
+__pycache__/
+*.pyc

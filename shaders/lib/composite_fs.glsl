@@ -184,9 +184,8 @@ void main() {
     float depth1 = texture2D(depthtex1, uv).r;
     vec3 color = texture2D(colortex0, uv).rgb;
 
-    vec3 encNormal = texture2D(colortex1, uv).rgb;
-    vec4 emissive = texture2D(colortex1, uv);
-    vec3 normalW = decodeNormal(encNormal);
+    vec4 gbuffer1 = texture2D(colortex1, uv);      // one fetch: rgb normal, a emissive
+    vec3 normalW = decodeNormal(gbuffer1.rgb);
     float matClass = texture2D(colortex2, uv).r * 32.0;
     bool isWater = abs(matClass - 1.0) < 0.35;
 

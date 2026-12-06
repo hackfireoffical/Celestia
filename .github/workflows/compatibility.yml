@@ -116,7 +116,7 @@ jobs:
       - name: Install GLSL validator
         run: |
           sudo apt-get update
-          sudo apt-get install -y glslang-tools
+          sudo apt-get install -y glslang-tools spirv-cross
 
       - name: Check the option tree and language files
         run: python3 tools/generate_lang.py --check
@@ -124,12 +124,13 @@ jobs:
       - name: Compile every shader stage for every quality profile
         env:
           MC_VERSION: ${{ matrix.minecraft }}
-        run: python3 tools/validate_shaders.py
+        run: |
+          python3 tools/validate_shaders.py
+          python3 tools/validate_mobileglues.py
 
   package:
     name: Package shader ZIP
     needs: [discover, verify]
-    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

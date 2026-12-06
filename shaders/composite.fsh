@@ -1,8 +1,4 @@
-#version 320 es
-precision highp float;
-precision highp int;
-// GLSL ES 3.20 compatibility for legacy shader-pack sampling calls.
-#define texture2D texture
+#version 330 core
 /* RENDERTARGETS: 0,4 */
 /*
  * Celestia — composite.fsh

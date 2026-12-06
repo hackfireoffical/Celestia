@@ -1,6 +1,6 @@
 <div align="center">
   <h1>✨ Celestia</h1>
-  <strong>See more. Feel the atmosphere. Keep it mobile.</strong><br><br>
+  <strong>See more. Feel Like RTX5090. Keep it mobile.</strong><br><br>
   A lightweight-but-beautiful Iris shader pack for Minecraft Java, built for phones first and scaled up to desktop.<br>
   <sub>Version 3.0.0 · Minecraft 1.20.1 – 1.21.x · Iris 1.7+ / OptiFine HD U J+</sub>
 </div>

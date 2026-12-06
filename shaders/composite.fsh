@@ -1,9 +1,9 @@
 #version 320 es
 precision highp float;
 precision highp int;
-// GLSL ES 3.20 removed the legacy texture2D() alias.
+// GLSL ES 3.20 compatibility for legacy shader-pack sampling calls.
 #define texture2D texture
-/* DRAWBUFFERS:04 */
+/* RENDERTARGETS: 0,4 */
 /*
  * Celestia — composite.fsh
  * Purpose : thin entry point. The composite body lives in lib/composite_fs.glsl so

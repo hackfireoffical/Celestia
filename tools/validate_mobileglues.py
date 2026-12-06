@@ -53,10 +53,10 @@ def run(args: list[str]) -> str:
 
 
 def remove_mobileglues_binding_qualifiers(source: str) -> str:
-    source = re.sub(r"layout\\s*\\(\\s*binding\\s*=\\s*\\d+\\s*\\)\\s*", "", source)
+    source = re.sub(r"layout\s*\(\s*binding\s*=\s*\d+\s*\)\s*", "", source)
     return re.sub(
-        r"layout\\s*\\(\\s*location\\s*=\\s*(\\d+)\\s*,\\s*binding\\s*=\\s*\\d+\\s*\\)",
-        r"layout(location = \\1)",
+        r"layout\s*\(\s*location\s*=\s*(\d+)\s*,\s*binding\s*=\s*\d+\s*\)",
+        r"layout(location = \1)",
         source,
     )
 
@@ -81,12 +81,12 @@ def main() -> int:
         for fragment_stage, profile_name, profile in cases:
             source = VALIDATOR.apply_profile(VALIDATOR.expand(fragment_stage), profile)
             # Iris rewrites texture2D() calls to texture() in its desktop GLSL pass.
-            source = re.sub(r"\\btexture2D\\s*\\(", "texture(", source)
+            source = re.sub(r"\btexture2D\s*\(", "texture(", source)
             lines = source.splitlines()
             if not lines or not lines[0].startswith("#version"):
                 raise SystemExit(f"{fragment_stage}: missing first-line version directive")
             lines[0] = "#version 330 core"
-            fragment_source = VALIDATOR.inject_iris_tokens("\\n".join(lines) + "\\n")
+            fragment_source = VALIDATOR.inject_iris_tokens("\n".join(lines) + "\n")
 
             fragment = temp / "composite.frag"
             vertex_spv = temp / "composite-vertex.spv"

@@ -1,0 +1,101 @@
+#!/usr/bin/env python3
+"""Write the thin per-program wrapper files of the Celestia v2 pack.
+
+Every wrapper sets a few #defines and includes a shared body from shaders/lib.
+Dimension folders (world-1 = Nether, world1 = End) get their own fragment wrappers
+that add DIM_NETHER / DIM_END, so one body serves every dimension.
+
+    python3 tools/make_programs.py
+"""
+import pathlib
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent / "shaders"
+
+HDR = "#version 120\n"
+FULLSCREEN_VSH = (
+    "#version 120\n"
+    "/* Celestia v2 — full-screen vertex stage shared by composite and final passes. */\n"
+    "varying vec2 texcoord;\n"
+    "void main() {\n"
+    "    gl_Position = ftransform();\n"
+    "    texcoord = gl_MultiTexCoord0.xy;\n"
+    "}\n"
+)
+
+# name -> (defines, body, dimension-aware?)
+LIT = {
+    "terrain": (["TERRAIN"], True),
+    "water": (["WATER", "TRANSLUCENT"], True),
+    "entities": (["ENTITY"], True),
+    "block": ([], True),
+    "hand": ([], True),
+    "hand_water": (["TRANSLUCENT"], True),
+}
+SIMPLE = {
+    # name: (defines, dim-aware)
+    "textured": (["USE_TEXTURE", "ALPHA_TEST", "USE_LIGHTSCALE"], True),
+    "textured_lit": (["USE_TEXTURE", "ALPHA_TEST", "USE_LIGHTSCALE"], True),
+    "weather": (["USE_TEXTURE", "USE_LIGHTSCALE"], True),
+    "basic": ([], False),
+    "beaconbeam": (["USE_TEXTURE", "BRIGHT 2.2"], False),
+    "spidereyes": (["USE_TEXTURE", "ALPHA_TEST", "BRIGHT 2.5"], False),
+    "armor_glint": (["USE_TEXTURE", "BRIGHT 1.6"], False),
+    "damagedblock": (["USE_TEXTURE", "ALPHA_TEST"], False),
+    "entities_glowing": (["USE_TEXTURE", "ALPHA_TEST", "USE_LIGHTSCALE"], False),
+}
+DIMS = {"world1": "DIM_END", "world-1": "DIM_NETHER"}
+
+
+def wr(path, text):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text)
+
+
+def frag(defs, body, dim=None):
+    lines = [HDR, "/* DRAWBUFFERS:0 */\n"]
+    lines.append("/* Celestia v2 — thin wrapper; the code lives in " + body + " */\n")
+    if dim:
+        lines.append(f"#define {dim}\n")
+    lines += [f"#define {d}\n" for d in defs]
+    lines.append(f'#include "{body}"\n')
+    return "".join(lines)
+
+
+def vert(defs, body):
+    lines = [HDR, "/* Celestia v2 — thin wrapper; the code lives in " + body + " */\n"]
+    lines += [f"#define {d}\n" for d in defs]
+    lines.append(f'#include "{body}"\n')
+    return "".join(lines)
+
+
+def main():
+    for name, (defs, dimaware) in LIT.items():
+        wr(ROOT / f"gbuffers_{name}.vsh", vert(defs, "/lib/lit.vsh"))
+        wr(ROOT / f"gbuffers_{name}.fsh", frag(defs, "/lib/lit.fsh"))
+        if dimaware:
+            for folder, dim in DIMS.items():
+                wr(ROOT / folder / f"gbuffers_{name}.fsh", frag(defs, "/lib/lit.fsh", dim))
+    for name, (defs, dimaware) in SIMPLE.items():
+        wr(ROOT / f"gbuffers_{name}.vsh", vert([], "/lib/simple.vsh"))
+        wr(ROOT / f"gbuffers_{name}.fsh", frag(defs, "/lib/simple.fsh"))
+        if dimaware:
+            for folder, dim in DIMS.items():
+                wr(ROOT / folder / f"gbuffers_{name}.fsh", frag(defs, "/lib/simple.fsh", dim))
+
+    # sky: the geometry sky is dropped; the composite pass draws it
+    wr(ROOT / "gbuffers_skybasic.fsh", HDR + "/* Celestia v2 — the sky is drawn per pixel in composite.fsh. */\nvoid main() {\n    discard;\n}\n")
+    wr(ROOT / "gbuffers_skybasic.vsh", HDR + "void main() {\n    gl_Position = ftransform();\n}\n")
+    wr(ROOT / "gbuffers_skytextured.vsh", vert([], "/lib/simple.vsh"))
+    wr(ROOT / "gbuffers_skytextured.fsh", frag([], "/lib/skytextured.fsh"))
+    wr(ROOT / "world1" / "gbuffers_skytextured.fsh", frag([], "/lib/skytextured.fsh", "DIM_END"))
+
+    # composites
+    for n in ("composite", "composite1", "composite2", "final"):
+        wr(ROOT / f"{n}.vsh", FULLSCREEN_VSH)
+    wr(ROOT / "composite.fsh", frag([], "/lib/composite.fsh"))
+    for folder, dim in DIMS.items():
+        wr(ROOT / folder / "composite.fsh", frag([], "/lib/composite.fsh", dim))
+
+
+if __name__ == "__main__":
+    main()

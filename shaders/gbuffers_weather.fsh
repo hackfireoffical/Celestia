@@ -1,10 +1,6 @@
 #version 120
-/* DRAWBUFFERS:012 */
-/*
- * Celestia — gbuffers_weather.fsh
- * Purpose : Weather sprites: lit by the sky, no shadow lookups.
- * Author  : Celestia contributors (HackFire). License: MIT.
- */
-#define WEATHER
-#define PARTICLE
-#include "/lib/lit.fsh"
+/* DRAWBUFFERS:0 */
+/* Celestia v2 — thin wrapper; the code lives in /lib/simple.fsh */
+#define USE_TEXTURE
+#define USE_LIGHTSCALE
+#include "/lib/simple.fsh"

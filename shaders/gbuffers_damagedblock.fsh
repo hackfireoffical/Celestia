@@ -1,9 +1,6 @@
 #version 120
-/* DRAWBUFFERS:012 */
-/*
- * Celestia — gbuffers_damagedblock.fsh
- * Purpose : Block breaking overlay: kept visible, shaded like the block underneath.
- * Author  : Celestia contributors (HackFire). License: MIT.
- */
-#define PARTICLE
-#include "/lib/lit.fsh"
+/* DRAWBUFFERS:0 */
+/* Celestia v2 — thin wrapper; the code lives in /lib/simple.fsh */
+#define USE_TEXTURE
+#define ALPHA_TEST
+#include "/lib/simple.fsh"

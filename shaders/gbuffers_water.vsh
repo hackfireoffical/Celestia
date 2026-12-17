@@ -1,8 +1,5 @@
 #version 120
-/*
- * Celestia — gbuffers_water.vsh
- * Purpose : Translucent geometry (water, glass, ice, slime, portals).
- * Author  : Celestia contributors (HackFire). License: MIT.
- */
+/* Celestia v2 — thin wrapper; the code lives in /lib/lit.vsh */
 #define WATER
+#define TRANSLUCENT
 #include "/lib/lit.vsh"

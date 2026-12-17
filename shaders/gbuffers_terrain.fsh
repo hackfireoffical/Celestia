@@ -1,9 +1,5 @@
 #version 120
-/* DRAWBUFFERS:012 */
-/*
- * Celestia — gbuffers_terrain.fsh
- * Purpose : Lit terrain: albedo, materials, sky ambient, shadows, PBR and SSS.
- * Author  : Celestia contributors (HackFire). License: MIT.
- */
+/* DRAWBUFFERS:0 */
+/* Celestia v2 — thin wrapper; the code lives in /lib/lit.fsh */
 #define TERRAIN
 #include "/lib/lit.fsh"

@@ -1,8 +1,4 @@
 #version 120
-/*
- * Celestia — gbuffers_terrain.vsh
- * Purpose : Terrain geometry: lit, shadowed, with the wind system.
- * Author  : Celestia contributors (HackFire). License: MIT.
- */
+/* Celestia v2 — thin wrapper; the code lives in /lib/lit.vsh */
 #define TERRAIN
 #include "/lib/lit.vsh"

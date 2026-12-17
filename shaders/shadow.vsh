@@ -1,37 +1,36 @@
 #version 120
 /*
- * Celestia — shadow.vsh
- * Purpose : the shadow map pass. Projects geometry into light space, applies the
- *           same radial distortion the receivers use (so near shadows get more
- *           texels) and snaps vertices to the shadow texel grid to stop the depth
- *           buffer from sliding between texels while the camera moves.
- * Author  : Celestia contributors (HackFire). License: MIT.
+ * Celestia v2 — shadow.vsh
+ * Purpose : shadow-map vertex stage. Applies the same wind as the visible pass and
+ *           the shared shadow-map distortion.
  */
 #include "/lib/settings.glsl"
 #include "/lib/common.glsl"
 #include "/lib/uniforms.glsl"
-#include "/lib/shadow_distort.glsl"
+#include "/lib/wind.glsl"
+#include "/lib/shadow.glsl"
 
-/* Iris and OptiFine read this const and size the shadow texture to match. It is a
- * GLSL const directive, not a shaders.properties key, so it has to stay here. */
-const int shadowMapResolution = SHADOW_RES;
+attribute vec4 mc_Entity;
+attribute vec2 mc_midTexCoord;
 
-varying vec2 vTex;
+varying vec2 texcoord;
+varying vec4 glcolor;
+varying float matId;
 
 void main() {
-    vTex = (gl_TextureMatrix[0] * gl_MultiTexCoord0).st;
+    texcoord = (gl_TextureMatrix[0] * gl_MultiTexCoord0).xy;
+    glcolor = gl_Color;
+    matId = mc_Entity.x;
 
-    vec4 clip = gl_ProjectionMatrix * gl_ModelViewMatrix * gl_Vertex;
-    if (clip.w <= 0.0) {
-        gl_Position = clip;
-        return;
+    vec4 p = gl_ModelViewMatrix * gl_Vertex;
+#ifdef WAVING
+    if (matId > MAT_LEAVES - 0.5 && matId < MAT_PLANT + 0.5) {
+        vec3 wp = (shadowModelViewInverse * p).xyz + cameraPosition;
+        float top = step(texcoord.y, mc_midTexCoord.y);
+        wp += windOffset(wp, matId, top);
+        p = shadowModelView * vec4(wp - cameraPosition, 1.0);
     }
-    vec3 ndc = clip.xyz / clip.w;
-    ndc.xy = shadowDistortNDC(ndc.xy);
-
-    // Texel snapping (see the file header).
-    float grid = float(SHADOW_RES) * 0.5;
-    ndc.xy = floor(ndc.xy * grid + 0.5) / grid;
-
-    gl_Position = vec4(ndc.xyz * clip.w, clip.w);
+#endif
+    gl_Position = gl_ProjectionMatrix * p;
+    gl_Position.xy = distortShadow(gl_Position.xy);
 }

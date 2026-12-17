@@ -1,8 +1,4 @@
 #version 120
-/*
- * Celestia — gbuffers_entities.vsh
- * Purpose : Entities, item frames, boats and minecarts.
- * Author  : Celestia contributors (HackFire). License: MIT.
- */
+/* Celestia v2 — thin wrapper; the code lives in /lib/lit.vsh */
 #define ENTITY
 #include "/lib/lit.vsh"

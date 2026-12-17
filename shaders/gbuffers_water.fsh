@@ -1,9 +1,6 @@
 #version 120
-/* DRAWBUFFERS:012 */
-/*
- * Celestia — gbuffers_water.fsh
- * Purpose : Water surface: wave normals, fresnel sky, sun glint and foam.
- * Author  : Celestia contributors (HackFire). License: MIT.
- */
+/* DRAWBUFFERS:0 */
+/* Celestia v2 — thin wrapper; the code lives in /lib/lit.fsh */
 #define WATER
+#define TRANSLUCENT
 #include "/lib/lit.fsh"

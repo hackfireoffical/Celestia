@@ -1,8 +1,3 @@
 #version 120
-/*
- * Celestia — gbuffers_hand.vsh
- * Purpose : First-person held items and hands (opaque).
- * Author  : Celestia contributors (HackFire). License: MIT.
- */
-#define HAND
+/* Celestia v2 — thin wrapper; the code lives in /lib/lit.vsh */
 #include "/lib/lit.vsh"

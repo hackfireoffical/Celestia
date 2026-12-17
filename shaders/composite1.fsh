@@ -1,33 +1,27 @@
 #version 120
-/* DRAWBUFFERS:3 */
+/* DRAWBUFFERS:1 */
 /*
- * Celestia — composite1.fsh
- * Purpose : raw SSAO. Screen-space ambient occlusion from the opaque depth buffer
- *           and the world normals stored in colortex1. Result goes to colortex3.r,
- *           which composite2 blurs and applies. Costs nothing when SSAO is off.
- * Author  : Celestia contributors (HackFire). License: MIT.
+ * Celestia v2 — composite1.fsh
+ * Purpose : bloom pre-filter. Keeps only the part of the image above the bloom
+ *           threshold (soft knee) in colortex1; composite2 reads its mip chain.
  */
 #include "/lib/settings.glsl"
 #include "/lib/common.glsl"
-#include "/lib/noise.glsl"
 #include "/lib/uniforms.glsl"
-#include "/lib/post.glsl"
 
+uniform sampler2D colortex0;
 varying vec2 texcoord;
 
 void main() {
-#if SSAO_TAPS == 0
-    gl_FragData[0] = vec4(1.0, 1.0, 1.0, 1.0);
-#else
-    float depth = texture2D(depthtex1, texcoord).r;
-    if (depth >= 0.9999) {
-        gl_FragData[0] = vec4(1.0, 1.0, 1.0, 1.0);
-    } else {
-        vec3 nWorld = decodeNormal(texture2D(colortex1, texcoord).rgb);
-        vec3 nView = normalize(mat3(gbufferModelView) * nWorld);
-        vec3 posView = viewPosFromDepth(texcoord, depth, gbufferProjectionInverse);
-        float ao = computeSSAO(posView, nView, gbufferProjectionInverse);
-        gl_FragData[0] = vec4(ao, ao, ao, 1.0);
-    }
+    vec3 bright = vec3(0.0);
+#ifdef BLOOM
+    vec3 c = texture2D(colortex0, texcoord).rgb;
+    float l = max(max(c.r, c.g), c.b);
+    float knee = BLOOM_THRESHOLD * 0.5;
+    float soft = clamp(l - BLOOM_THRESHOLD + knee, 0.0, 2.0 * knee);
+    soft = soft * soft / (4.0 * knee + 1.0e-4);
+    float contrib = max(soft, l - BLOOM_THRESHOLD) / max(l, 1.0e-4);
+    bright = c * contrib;
 #endif
+    gl_FragData[0] = vec4(bright, 1.0);
 }

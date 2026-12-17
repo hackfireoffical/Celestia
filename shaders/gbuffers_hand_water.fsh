@@ -1,10 +1,5 @@
 #version 120
-/* DRAWBUFFERS:012 */
-/*
- * Celestia — gbuffers_hand_water.fsh
- * Purpose : Held translucent items, shaded with the water/translucent path.
- * Author  : Celestia contributors (HackFire). License: MIT.
- */
-#define HAND
-#define WATER
+/* DRAWBUFFERS:0 */
+/* Celestia v2 — thin wrapper; the code lives in /lib/lit.fsh */
+#define TRANSLUCENT
 #include "/lib/lit.fsh"

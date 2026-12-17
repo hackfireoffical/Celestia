@@ -1,12 +1,7 @@
 #version 120
-/* DRAWBUFFERS:012 */
-/*
- * Celestia — world-1/gbuffers_water.fsh
- * Purpose : dimension override. Defines DIM_NETHER and includes the shared lit
- *           fragment stage, so lighting, ambient and emissive follow the
- *           dimension without a second copy of the code.
- * Author  : Celestia contributors (HackFire). License: MIT.
- */
+/* DRAWBUFFERS:0 */
+/* Celestia v2 — thin wrapper; the code lives in /lib/lit.fsh */
 #define DIM_NETHER
 #define WATER
+#define TRANSLUCENT
 #include "/lib/lit.fsh"

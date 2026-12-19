@@ -1,10 +1,12 @@
-#version 120
+#version 320 es
 /* DRAWBUFFERS:1 */
 /*
  * Celestia v2 — composite1.fsh
  * Purpose : bloom pre-filter. Keeps only the part of the image above the bloom
  *           threshold (soft knee) in colortex1; composite2 reads its mip chain.
  */
+#define GLSL_ES
+#include "/lib/compat.glsl"
 #include "/lib/settings.glsl"
 #include "/lib/common.glsl"
 #include "/lib/uniforms.glsl"
@@ -23,5 +25,5 @@ void main() {
     float contrib = max(soft, l - BLOOM_THRESHOLD) / max(l, 1.0e-4);
     bright = c * contrib;
 #endif
-    gl_FragData[0] = vec4(bright, 1.0);
+    FRAG_OUT = vec4(bright, 1.0);
 }

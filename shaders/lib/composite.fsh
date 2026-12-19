@@ -5,6 +5,7 @@
  *           horizon colour, applies underwater/lava tint and optional god rays.
  *           Wrapper defines: DIM_END, DIM_NETHER.
  */
+#include "/lib/compat.glsl"
 #include "/lib/settings.glsl"
 #include "/lib/common.glsl"
 #include "/lib/uniforms.glsl"
@@ -84,5 +85,5 @@ void main() {
     }
 #endif
 
-    gl_FragData[0] = vec4(color, 1.0);
+    FRAG_OUT = vec4(color, 1.0);
 }

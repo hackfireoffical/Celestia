@@ -1,9 +1,11 @@
-#version 120
+#version 320 es
 /* DRAWBUFFERS:0 */
 /*
  * Celestia v2 — composite2.fsh
  * Purpose : optional motion blur, then bloom from the mip chain of colortex1.
  */
+#define GLSL_ES
+#include "/lib/compat.glsl"
 #include "/lib/settings.glsl"
 #include "/lib/common.glsl"
 #include "/lib/uniforms.glsl"
@@ -59,5 +61,5 @@ void main() {
     color += bloom * BLOOM_STRENGTH * 1.6;
 #endif
 
-    gl_FragData[0] = vec4(color, 1.0);
+    FRAG_OUT = vec4(color, 1.0);
 }

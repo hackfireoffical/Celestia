@@ -1,5 +1,5 @@
 #version 320 es
-/* DRAWBUFFERS:0 */
+/* RENDERTARGETS: 0 */
 /*
  * Celestia v2 — composite2.fsh
  * Purpose : optional motion blur, then bloom from the mip chain of colortex1.
@@ -35,7 +35,7 @@ vec3 bloomLevel(vec2 uv, float lod) {
 void main() {
     vec3 color = texture2D(colortex0, texcoord).rgb;
 
-#ifdef MOTION_BLUR
+#if MOTION_BLUR == 1
     float depth = texture2D(depthtex1, texcoord).r;
     if (depth > 0.56) {                         /* skip the held item */
         vec3 vp = viewPosFromDepth(texcoord, depth);

@@ -31,7 +31,7 @@
 #define CLOUD_AMOUNT 0.45 //[0.2 0.3 0.45 0.6 0.8]
 #define CLOUD_SPEED 1.0 //[0.0 0.5 1.0 2.0 4.0]
 #define FOG_DENSITY 1.0 //[0.0 0.5 1.0 1.5 2.0]
-//#define GODRAYS
+#define GODRAYS 0 //[0 1]
 #define GODRAY_STRENGTH 1.0 //[0.5 0.75 1.0 1.5 2.0]
 #define WATER_WAVES
 #define WATER_WAVE_STRENGTH 1.0 //[0.5 1.0 1.5 2.0]
@@ -48,7 +48,7 @@
 #define SATURATION 1.1 //[0.8 0.9 1.0 1.1 1.2 1.3]
 #define TEMPERATURE 0.0 //[-0.2 -0.1 0.0 0.1 0.2]
 #define VIGNETTE 0.2 //[0.0 0.1 0.2 0.3 0.45]
-//#define MOTION_BLUR
+#define MOTION_BLUR 0 //[0 1]
 #define MOTION_BLUR_STRENGTH 0.6 //[0.3 0.6 1.0 1.5]
 #define END_NEBULA
 #define END_SATURN

@@ -1,5 +1,5 @@
 #version 320 es
-/* DRAWBUFFERS:0 */
+/* RENDERTARGETS: 0 */
 /* Celestia v2 — thin wrapper; the code lives in /lib/composite.fsh */
 #define GLSL_ES
 #define DIM_END

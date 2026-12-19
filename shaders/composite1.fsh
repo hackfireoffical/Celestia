@@ -1,5 +1,5 @@
 #version 320 es
-/* DRAWBUFFERS:1 */
+/* RENDERTARGETS: 1 */
 /*
  * Celestia v2 — composite1.fsh
  * Purpose : bloom pre-filter. Keeps only the part of the image above the bloom

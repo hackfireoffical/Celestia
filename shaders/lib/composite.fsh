@@ -65,7 +65,7 @@ void main() {
         color = mix(color, toLinear(fogColor), k);
     }
 
-#if defined(GODRAYS) && !defined(DIM_END) && !defined(DIM_NETHER)
+#if GODRAYS == 1 && !defined(DIM_END) && !defined(DIM_NETHER)
     if (isEyeInWater == 0) {
         float vis = smoothstep(0.0, 0.15, sunD.y) * (1.0 - rainStrength);
         vec4 sc = gbufferProjection * vec4(sunPosition, 1.0);

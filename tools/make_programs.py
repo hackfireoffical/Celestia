@@ -52,7 +52,8 @@ def wr(path, text):
 
 
 def frag(defs, body, dim=None, es=False):
-    lines = ["#version 320 es\n" if es else HDR, "/* DRAWBUFFERS:0 */\n"]
+    lines = ["#version 320 es\n" if es else HDR,
+             "/* RENDERTARGETS: 0 */\n" if es else "/* DRAWBUFFERS:0 */\n"]
     lines.append("/* Celestia v2 — thin wrapper; the code lives in " + body + " */\n")
     if es:
         lines.append("#define GLSL_ES\n")

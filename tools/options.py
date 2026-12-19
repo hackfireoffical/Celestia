@@ -6,6 +6,9 @@ tools/generate_lang.py turns this table into
 Each option: (name, default, values, label, comment)
   values == None  -> checkbox (default True/False)
   values == [...] -> slider / list; default must be one of them (as text)
+
+Note: options that are OFF by default are value options (0/1), not commented-out
+`//#define` flags: Iris failed to resolve a commented-out flag on a real device.
 """
 
 SCREENS = {
@@ -93,7 +96,7 @@ OPTIONS = [
     # ---- atmosphere
     ("FOG_DENSITY", "1.0", S("0.0", "0.5", "1.0", "1.5", "2.0"), "Fog Density",
      "Distance haze that blends terrain into the sky. 0 turns haze off (the distance edge fog stays). Cost: none."),
-    ("GODRAYS", False, None, "God Rays", "Light shafts from the sun through gaps in terrain. Cost: medium."),
+    ("GODRAYS", "0", S("0", "1"), "God Rays", "Light shafts from the sun through gaps in terrain. Cost: medium."),
     ("GODRAY_STRENGTH", "1.0", S("0.5", "0.75", "1.0", "1.5", "2.0"), "God Ray Strength",
      "Brightness of the light shafts. Cost: none."),
     # ---- water
@@ -127,7 +130,7 @@ OPTIONS = [
     ("VIGNETTE", "0.2", S("0.0", "0.1", "0.2", "0.3", "0.45"), "Vignette",
      "Darkens the screen corners. Cost: none."),
     # ---- camera
-    ("MOTION_BLUR", False, None, "Motion Blur", "Light camera motion blur so turning feels smooth. Cost: low to medium."),
+    ("MOTION_BLUR", "0", S("0", "1"), "Motion Blur", "Light camera motion blur so turning feels smooth. Cost: low to medium."),
     ("MOTION_BLUR_STRENGTH", "0.6", S("0.3", "0.6", "1.0", "1.5"), "Motion Blur Strength",
      "How long the blur trails are. Cost: none."),
     # ---- the end
@@ -143,13 +146,15 @@ VALUE_LABELS = {
     "SHADOW_QUALITY": {"0": "Fast (1 tap)", "1": "Soft (4 taps)", "2": "Smooth (8 taps)"},
     "SKY_QUALITY": {"0": "Low", "1": "Medium", "2": "High"},
     "WATER_REFLECTION": {"0": "Off", "1": "Sky"},
+    "GODRAYS": {"0": "Off", "1": "On"},
+    "MOTION_BLUR": {"0": "Off", "1": "On"},
 }
 
 PROFILE_LABELS = {"LOW": "Low (fastest)", "MEDIUM": "Medium (recommended)", "HIGH": "High"}
 
 PROFILES = {
     "LOW": "SHADOW_RES=1024 SHADOW_DISTANCE=64.0 SHADOW_QUALITY=0 SKY_QUALITY=0 BLOOM_STRENGTH=0.35 "
-           "!GODRAYS !MOTION_BLUR",
-    "MEDIUM": "SHADOW_RES=2048 SHADOW_DISTANCE=96.0 SHADOW_QUALITY=1 SKY_QUALITY=1 !GODRAYS !MOTION_BLUR",
-    "HIGH": "SHADOW_RES=3072 SHADOW_DISTANCE=128.0 SHADOW_QUALITY=2 SKY_QUALITY=2 GODRAYS",
+           "GODRAYS=0 MOTION_BLUR=0",
+    "MEDIUM": "SHADOW_RES=2048 SHADOW_DISTANCE=96.0 SHADOW_QUALITY=1 SKY_QUALITY=1 GODRAYS=0 MOTION_BLUR=0",
+    "HIGH": "SHADOW_RES=3072 SHADOW_DISTANCE=128.0 SHADOW_QUALITY=2 SKY_QUALITY=2 GODRAYS=1 MOTION_BLUR=0",
 }

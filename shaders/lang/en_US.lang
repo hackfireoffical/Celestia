@@ -102,6 +102,8 @@ option.FOG_DENSITY.comment=Distance haze that blends terrain into the sky. 0 tur
 
 option.GODRAYS=God Rays
 option.GODRAYS.comment=Light shafts from the sun through gaps in terrain. Cost: medium.
+value.GODRAYS.0=Off
+value.GODRAYS.1=On
 
 option.GODRAY_STRENGTH=God Ray Strength
 option.GODRAY_STRENGTH.comment=Brightness of the light shafts. Cost: none.
@@ -158,6 +160,8 @@ option.VIGNETTE.comment=Darkens the screen corners. Cost: none.
 
 option.MOTION_BLUR=Motion Blur
 option.MOTION_BLUR.comment=Light camera motion blur so turning feels smooth. Cost: low to medium.
+value.MOTION_BLUR.0=Off
+value.MOTION_BLUR.1=On
 
 option.MOTION_BLUR_STRENGTH=Motion Blur Strength
 option.MOTION_BLUR_STRENGTH.comment=How long the blur trails are. Cost: none.

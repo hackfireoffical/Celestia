@@ -51,9 +51,11 @@ def wr(path, text):
     path.write_text(text)
 
 
-def frag(defs, body, dim=None):
-    lines = [HDR, "/* DRAWBUFFERS:0 */\n"]
+def frag(defs, body, dim=None, es=False):
+    lines = ["#version 320 es\n" if es else HDR, "/* DRAWBUFFERS:0 */\n"]
     lines.append("/* Celestia v2 — thin wrapper; the code lives in " + body + " */\n")
+    if es:
+        lines.append("#define GLSL_ES\n")
     if dim:
         lines.append(f"#define {dim}\n")
     lines += [f"#define {d}\n" for d in defs]
@@ -89,12 +91,13 @@ def main():
     wr(ROOT / "gbuffers_skytextured.fsh", frag([], "/lib/skytextured.fsh"))
     wr(ROOT / "world1" / "gbuffers_skytextured.fsh", frag([], "/lib/skytextured.fsh", "DIM_END"))
 
-    # composites
+    # composites: the first pass is a wrapper written as GLSL ES 3.20 (see lib/compat.glsl);
+    # composite1, composite2 and final are hand-written files with the same header.
     for n in ("composite", "composite1", "composite2", "final"):
         wr(ROOT / f"{n}.vsh", FULLSCREEN_VSH)
-    wr(ROOT / "composite.fsh", frag([], "/lib/composite.fsh"))
+    wr(ROOT / "composite.fsh", frag([], "/lib/composite.fsh", es=True))
     for folder, dim in DIMS.items():
-        wr(ROOT / folder / "composite.fsh", frag([], "/lib/composite.fsh", dim))
+        wr(ROOT / folder / "composite.fsh", frag([], "/lib/composite.fsh", dim, es=True))
 
 
 if __name__ == "__main__":

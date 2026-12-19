@@ -3,10 +3,10 @@
 
 Runs the real lib/composite.fsh -> composite1 -> composite2 -> final.fsh sources on a
 software OpenGL context (EGL/llvmpipe) for a synthetic camera, so sky changes can be
-judged without launching Minecraft. GLSL 1.20 sources are mechanically converted to
-GLSL 3.30 core; the maths is unchanged. Needs: moderngl, numpy, pillow.
+judged without launching Minecraft. GLSL 1.20 / 3.20 es sources are mechanically
+converted to GLSL 3.30 core; the maths is unchanged. Needs: moderngl, numpy, pillow.
 
-    python3 tools/preview_sky.py out.png [profile]
+    python3 tools/preview_sky.py out.png [profile] [end]
 """
 import math
 import pathlib
@@ -29,12 +29,15 @@ void main(){ texcoord = in_pos*0.5+0.5; gl_Position = vec4(in_pos,0.0,1.0); }"""
 
 
 def to_core(src):
+    """Convert a 1.20 or 3.20 es pack source to GLSL 3.30 core for the desktop preview."""
     lines = src.splitlines()
     assert lines[0].startswith("#version"), lines[0]
     body = "\n".join(lines[1:])
+    body = re.sub(r"^const int colortex\d+Format\s*=.*$", "", body, flags=re.M)
+    if " es" in lines[0]:          # already uses `in` / explicit output / texture()
+        return "#version 330 core\n" + body
     body = body.replace("varying ", "in ").replace("gl_FragData[0]", "fragColor")
     body = body.replace("texture2D(", "texture(")
-    body = re.sub(r"^const int colortex\d+Format\s*=.*$", "", body, flags=re.M)
     return "#version 330 core\nout vec4 fragColor;\n" + body
 
 

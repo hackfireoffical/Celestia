@@ -50,8 +50,13 @@ const bool shadowHardwareFiltering = false;
 const bool shadowtexNearest     = true;
 const bool shadowtex1Nearest    = true;
 
+/* Buffer formats. Iris reads these directives from the source text. They sit in a
+ * comment on purpose: compiled, the RGBA16F token is the only thing in the pack that
+ * looks like a float literal with an `f` suffix, and a GLES compiler that falls back to
+ * GLSL ES 1.00 (MobileGlues on Mali) reports it as "Undeclared variable 'f'".
 const int colortex0Format = RGBA16F;
 const int colortex1Format = RGBA16F;
+*/
 /* colortex0 must start black: the sky is drawn in the composite pass and the
  * vanilla moon quad is read back from this buffer. */
 const vec4 colortex0ClearColor = vec4(0.0, 0.0, 0.0, 0.0);

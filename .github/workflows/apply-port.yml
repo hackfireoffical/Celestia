@@ -1,0 +1,29 @@
+name: Apply night sky port (one-time)
+
+on:
+  push:
+    branches: [v2-rewrite]
+    paths: [".github/workflows/apply-port.yml"]
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply, generate, verify, commit
+        run: |
+          set -euo pipefail
+          python3 .port/apply.py
+          python3 tools/make_programs.py
+          rm -rf .port
+          git add -A shaders tools .port
+          tree=$(git write-tree)
+          test "$(git rev-parse $tree:shaders)" = ec2bbf1fcfc74aefaa2e66633d647f8888fe9c33
+          test "$(git rev-parse $tree:tools)" = 35480e2604d831a151e59b7b1390095983fa2870
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "v2: Celestia Mobile night sky in the overworld; complete the End and Nether folders"
+          git push

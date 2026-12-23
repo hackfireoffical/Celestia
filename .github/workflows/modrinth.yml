@@ -1,4 +1,4 @@
-name: Release to Modrinth
+name: Release Celestia
 
 on:
   workflow_dispatch:
@@ -7,8 +7,12 @@ on:
         description: "Pack version, e.g. 2.0.0"
         type: string
         required: true
+      github_release:
+        description: "Create a tag and GitHub release?"
+        type: boolean
+        default: true
       publish:
-        description: "Upload to Modrinth? (off = test build only)"
+        description: "Upload to Modrinth?"
         type: boolean
         default: false
       channel:
@@ -30,7 +34,7 @@ on:
         default: ""
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   release:
@@ -61,6 +65,22 @@ jobs:
 
       - name: Check the Minecraft version range
         run: python3 tools/publish_modrinth.py --dry-run
+
+      - name: Create the tag and GitHub release
+        if: inputs.github_release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="v${VERSION#v}"
+          if git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null; then
+            echo "::error::Tag $TAG already exists. Use a new version."
+            exit 1
+          fi
+          PRE=""
+          if [ "$VERSION_TYPE" != "release" ]; then PRE="--prerelease"; fi
+          gh release create "$TAG" "Celestia_${VERSION}.zip" \
+            --target "$GITHUB_SHA" --title "Celestia ${VERSION#v}" \
+            --notes "${CHANGELOG:-Celestia ${VERSION#v}}" $PRE
 
       - name: Upload to Modrinth
         if: inputs.publish

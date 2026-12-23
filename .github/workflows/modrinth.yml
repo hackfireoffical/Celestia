@@ -1,0 +1,69 @@
+name: Release to Modrinth
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Pack version, e.g. 2.0.0"
+        type: string
+        required: true
+      publish:
+        description: "Upload to Modrinth? (off = test build only)"
+        type: boolean
+        default: false
+      channel:
+        description: "Release channel"
+        type: choice
+        options: [release, beta, alpha]
+        default: release
+      mc_from:
+        description: "Lowest Minecraft version"
+        type: string
+        default: "1.7"
+      mc_to:
+        description: "Highest Minecraft version"
+        type: string
+        default: "26.4.1"
+      changelog:
+        description: "Changelog text"
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ inputs.version }}
+      VERSION_TYPE: ${{ inputs.channel }}
+      MC_FROM: ${{ inputs.mc_from }}
+      MC_TO: ${{ inputs.mc_to }}
+      CHANGELOG: ${{ inputs.changelog }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate shaders
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y glslang-tools
+          python3 tools/generate_lang.py --check
+          python3 tools/validate_shaders.py
+
+      - name: Build the ZIP
+        run: zip -r "Celestia_${VERSION}.zip" shaders LICENSE README.md CHANGELOG.md
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Celestia_${{ inputs.version }}
+          path: Celestia_*.zip
+
+      - name: Check the Minecraft version range
+        run: python3 tools/publish_modrinth.py --dry-run
+
+      - name: Upload to Modrinth
+        if: inputs.publish
+        env:
+          MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+        run: python3 tools/publish_modrinth.py "Celestia_${VERSION}.zip" "${VERSION}"

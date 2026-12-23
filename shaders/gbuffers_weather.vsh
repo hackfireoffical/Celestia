@@ -1,9 +1,3 @@
 #version 120
-/*
- * Celestia — gbuffers_weather.vsh
- * Purpose : Rain and snow sprites.
- * Author  : Celestia contributors (HackFire). License: MIT.
- */
-#define WEATHER
-#define PARTICLE
-#include "/lib/lit.vsh"
+/* Celestia v2 — thin wrapper; the code lives in /lib/simple.vsh */
+#include "/lib/simple.vsh"

@@ -1,0 +1,46 @@
+/*
+ * Celestia v2 — lib/simple.fsh
+ * Purpose : fragment stage for the unlit / lightly lit programs. Wrapper defines:
+ *           USE_TEXTURE, ALPHA_TEST, USE_LIGHTSCALE, BRIGHT (float literal),
+ *           DIM_END, DIM_NETHER.
+ */
+#include "/lib/settings.glsl"
+#include "/lib/common.glsl"
+#include "/lib/uniforms.glsl"
+
+#ifndef BRIGHT
+  #define BRIGHT 1.0
+#endif
+
+uniform sampler2D gtexture;
+
+varying vec2 texcoord;
+varying vec2 lmcoord;
+varying vec4 glcolor;
+varying vec3 sunLight;
+varying vec3 ambSky;
+
+void main() {
+    vec4 c = glcolor;
+#ifdef USE_TEXTURE
+    c *= texture2D(gtexture, texcoord);
+#endif
+#ifdef ALPHA_TEST
+    if (c.a < 0.1) discard;
+#endif
+    c.rgb = toLinear(c.rgb);
+#ifdef USE_LIGHTSCALE
+    float sl = saturate((lmcoord.y - 0.03125) / 0.9375);
+    float bl = saturate((lmcoord.x - 0.03125) / 0.9375);
+    vec3 ls = ambSky * (0.15 + 0.85 * sl) + sunLight * 0.35 * sl
+            + vec3(1.0, 0.55, 0.24) * bl * bl * 1.5 + vec3(MIN_LIGHT);
+  #if defined(DIM_END)
+    ls = vec3(0.25, 0.18, 0.40) + vec3(1.0, 0.55, 0.24) * bl * bl * 1.5;
+  #elif defined(DIM_NETHER)
+    ls = vec3(0.40, 0.20, 0.12) + vec3(1.0, 0.55, 0.24) * bl * bl * 1.5;
+  #endif
+    c.rgb *= ls;
+#endif
+    c.rgb *= BRIGHT;
+    gl_FragData[0] = c;
+}

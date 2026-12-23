@@ -1,8 +1,3 @@
 #version 120
-/*
- * Celestia — gbuffers_textured_lit.vsh
- * Purpose : Lit particles (block breaking, smoke).
- * Author  : Celestia contributors (HackFire). License: MIT.
- */
-#define PARTICLE
-#include "/lib/lit.vsh"
+/* Celestia v2 — thin wrapper; the code lives in /lib/simple.vsh */
+#include "/lib/simple.vsh"

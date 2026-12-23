@@ -1,9 +1,7 @@
 #version 120
-/* DRAWBUFFERS:012 */
-/*
- * Celestia — gbuffers_entities_glowing.fsh
- * Purpose : Lit entities; the outline itself is drawn by Minecraft after this pass.
- * Author  : Celestia contributors (HackFire). License: MIT.
- */
-#define ENTITY
-#include "/lib/lit.fsh"
+/* DRAWBUFFERS:0 */
+/* Celestia v2 — thin wrapper; the code lives in /lib/simple.fsh */
+#define USE_TEXTURE
+#define ALPHA_TEST
+#define USE_LIGHTSCALE
+#include "/lib/simple.fsh"

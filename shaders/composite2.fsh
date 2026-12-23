@@ -1,39 +1,65 @@
-#version 120
-/* DRAWBUFFERS:0 */
+#version 320 es
+/* RENDERTARGETS: 0 */
 /*
- * Celestia — composite2.fsh
- * Purpose : bilateral blur of the SSAO buffer (depth weighted, so edges of
- *           blocks and entities keep their AO contour) and application to the
- *           scene colour.
- * Author  : Celestia contributors (HackFire). License: MIT.
+ * Celestia v2 — composite2.fsh
+ * Purpose : optional motion blur, then bloom from the mip chain of colortex1.
  */
+#define GLSL_ES
+#include "/lib/compat.glsl"
 #include "/lib/settings.glsl"
 #include "/lib/common.glsl"
 #include "/lib/uniforms.glsl"
-#include "/lib/post.glsl"
+
+const bool colortex1MipmapEnabled = true;
+
+uniform sampler2D colortex0;
+uniform sampler2D colortex1;
+uniform sampler2D depthtex1;
 
 varying vec2 texcoord;
 
+#ifdef BLOOM
+/* Five bilinear taps per mip level. The LOD is chosen with the texture bias: in a
+ * full-screen pass the derivative LOD is 0. */
+vec3 bloomLevel(vec2 uv, float lod) {
+    vec2 o = exp2(lod) * 0.75 / vec2(viewWidth, viewHeight);
+    vec3 s = texture2D(colortex1, uv, lod).rgb * 0.40;
+    s += texture2D(colortex1, uv + vec2( o.x,  o.y), lod).rgb * 0.15;
+    s += texture2D(colortex1, uv + vec2(-o.x,  o.y), lod).rgb * 0.15;
+    s += texture2D(colortex1, uv + vec2( o.x, -o.y), lod).rgb * 0.15;
+    s += texture2D(colortex1, uv + vec2(-o.x, -o.y), lod).rgb * 0.15;
+    return s;
+}
+#endif
+
 void main() {
     vec3 color = texture2D(colortex0, texcoord).rgb;
-#if SSAO_TAPS > 0
+
+#if MOTION_BLUR == 1
     float depth = texture2D(depthtex1, texcoord).r;
-    vec2 px = 1.0 / vec2(viewWidth, viewHeight);
-    float sum = 0.0;
-    float wsum = 0.0;
-    // Center + 4 diagonal taps, weighted by depth similarity (bilateral).
-    for (int i = 0; i < 5; i++) {
-        vec2 o = vec2(i == 1 ? -1.0 : (i == 2 ? 1.0 : 0.0),
-                      i == 3 ? -1.0 : (i == 4 ? 1.0 : 0.0)) * px * 1.6;
-        vec2 uv = clamp(texcoord + o, vec2(0.001), vec2(0.999));
-        float d = texture2D(depthtex1, uv).r;
-        float ao = texture2D(colortex3, uv).r;
-        float w = 1.0 / (1.0 + abs(d - depth) * 900.0);
-        sum += ao * w;
-        wsum += w;
+    if (depth > 0.56) {                         /* skip the held item */
+        vec3 vp = viewPosFromDepth(texcoord, depth);
+        vec3 wp = (gbufferModelViewInverse * vec4(vp, 1.0)).xyz + cameraPosition;
+        vec4 prev = gbufferPreviousProjection * (gbufferPreviousModelView * vec4(wp - previousCameraPosition, 1.0));
+        vec2 puv = prev.xy / prev.w * 0.5 + 0.5;
+        vec2 vel = (texcoord - puv) * MOTION_BLUR_STRENGTH * 0.5;
+        float len = length(vel);
+        vel *= min(len, 0.03) / max(len, 1.0e-5);
+        vec3 acc = color;
+        for (int i = 0; i < 5; i++) {
+            vec2 uv = clamp(texcoord + vel * (float(i + 1) / 5.0 - 0.5), vec2(0.001), vec2(0.999));
+            acc += texture2D(colortex0, uv).rgb;
+        }
+        color = acc / 6.0;
     }
-    float ao = sum / max(wsum, 1e-4);
-    color *= mix(1.0, ao, saturate(SSAO_STRENGTH) * 0.85);
 #endif
-    gl_FragData[0] = vec4(color, 1.0);
+
+#ifdef BLOOM
+    vec3 bloom = bloomLevel(texcoord, 2.0) * 0.30
+               + bloomLevel(texcoord, 4.0) * 0.35
+               + bloomLevel(texcoord, 6.0) * 0.35;
+    color += bloom * BLOOM_STRENGTH * 1.6;
+#endif
+
+    FRAG_OUT = vec4(color, 1.0);
 }

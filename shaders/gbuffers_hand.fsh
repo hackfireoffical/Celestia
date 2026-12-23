@@ -1,9 +1,4 @@
 #version 120
-/* DRAWBUFFERS:012 */
-/*
- * Celestia — gbuffers_hand.fsh
- * Purpose : Held items: lit, no shadows, with the dynamic hand light.
- * Author  : Celestia contributors (HackFire). License: MIT.
- */
-#define HAND
+/* DRAWBUFFERS:0 */
+/* Celestia v2 — thin wrapper; the code lives in /lib/lit.fsh */
 #include "/lib/lit.fsh"

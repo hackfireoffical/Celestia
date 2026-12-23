@@ -1,9 +1,4 @@
 #version 120
-/*
- * Celestia — gbuffers_hand_water.vsh
- * Purpose : First-person held translucent items.
- * Author  : Celestia contributors (HackFire). License: MIT.
- */
-#define HAND
-#define WATER
+/* Celestia v2 — thin wrapper; the code lives in /lib/lit.vsh */
+#define TRANSLUCENT
 #include "/lib/lit.vsh"

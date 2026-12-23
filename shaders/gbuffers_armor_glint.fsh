@@ -1,9 +1,6 @@
 #version 120
-/* DRAWBUFFERS:012 */
-/*
- * Celestia — gbuffers_armor_glint.fsh
- * Purpose : Enchantment glint: additive, brightness driven by the glint texture.
- * Author  : Celestia contributors (HackFire). License: MIT.
- */
-#define GLINT
-#include "/lib/lit.fsh"
+/* DRAWBUFFERS:0 */
+/* Celestia v2 — thin wrapper; the code lives in /lib/simple.fsh */
+#define USE_TEXTURE
+#define BRIGHT 1.6
+#include "/lib/simple.fsh"

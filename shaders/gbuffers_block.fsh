@@ -1,9 +1,4 @@
 #version 120
-/* DRAWBUFFERS:012 */
-/*
- * Celestia — gbuffers_block.fsh
- * Purpose : Lit block entities with the full material path.
- * Author  : Celestia contributors (HackFire). License: MIT.
- */
-#define BLOCK
+/* DRAWBUFFERS:0 */
+/* Celestia v2 — thin wrapper; the code lives in /lib/lit.fsh */
 #include "/lib/lit.fsh"

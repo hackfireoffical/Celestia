@@ -1,12 +1,7 @@
 #version 120
-/*
- * Celestia — composite2.vsh
- * Purpose : full-screen triangle-pair vertex stage; the fragment stage rebuilds
- *           its ray from the screen position, so only the quad is transformed.
- * Author  : Celestia contributors (HackFire). License: MIT.
- */
+/* Celestia v2 — full-screen vertex stage shared by composite and final passes. */
 varying vec2 texcoord;
 void main() {
     gl_Position = ftransform();
-    texcoord = gl_MultiTexCoord0.st;
+    texcoord = gl_MultiTexCoord0.xy;
 }

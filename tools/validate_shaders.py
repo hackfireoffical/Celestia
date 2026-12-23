@@ -32,79 +32,39 @@ OPTION_RE = re.compile(r"^(#define\s+([A-Z0-9_]+)\s+)(\S+)(.*)$")
 
 # Quality profiles. Values not listed are taken from lib/settings.glsl, so the
 # profile only has to describe what it changes; `off` removes a flag define.
-PROFILES: dict[str, dict] = {
-    # values: option -> value, disable: flags forced off, enable: flags forced on.
-    "potato": {
-        "values": {
-            "SHADOW_MODE": "0", "SSAO": "0", "CLOUD_MODE": "0", "VOLUMETRIC_LIGHT": "0",
-            "WATER_MODE": "1", "WATER_WAVES": "0", "WATER_REFLECT": "0", "PBR": "0",
-            "SHARPEN": "0", "VIGNETTE": "0.0", "FILM_GRAIN": "0.0", "EXPOSURE_MODE": "0",
-            "FOG_MODE": "1", "SHADOW_RES": "512",
-        },
-        "disable": ["WAVING_PLANTS", "SSS", "GODRAYS", "BLOOM", "FXAA", "COLORED_SHADOWS",
-                    "CLOUD_SHADOWS", "DITHER", "WET_SURFACES", "RAIN_RIPPLES", "THUNDER_FLASH",
-                    "NIGHT_STARS", "GALAXY", "SHOOTING_STARS", "AURORA", "RAINBOW", "COZY_LAMPS",
-                    "FIRE_WAVE", "WATER_CAUSTICS", "WATER_FOAM", "LIGHT_SHAFTS", "HAND_LIGHT",
-                    "LIGHT_FLICKER", "COLORED_LIGHTS", "EMISSIVE_ORES", "NIGHT_VISION_FIX",
-                    "UNDERWATER_DISTORTION", "WAVING_HAND", "WIND_GUSTS", "MOTION_BLUR"],
-        "enable": [],
-    },
-    "mobile": {
-        "values": {"SHADOW_MODE": "1", "SSAO": "0", "CLOUD_MODE": "1", "CLOUD_QUALITY": "1",
-                   "VOLUMETRIC_LIGHT": "0", "WATER_MODE": "1", "WATER_REFLECT": "1",
-                   "PBR": "0", "FOG_MODE": "2", "SHADOW_RES": "1024", "SHADOW_SAMPLES": "1"},
-        "disable": ["GODRAYS", "BLOOM", "SSS", "COLORED_SHADOWS", "CLOUD_SHADOWS",
-                    "MOTION_BLUR", "WATER_CAUSTICS", "LIGHT_SHAFTS"],
-        "enable": [],
-    },
-    "low": {
-        "values": {"SHADOW_MODE": "1", "SSAO": "0", "CLOUD_MODE": "1", "CLOUD_QUALITY": "1",
-                   "VOLUMETRIC_LIGHT": "0", "WATER_MODE": "2", "WATER_REFLECT": "1",
-                   "PBR": "0", "FOG_MODE": "2", "SHADOW_RES": "1024"},
-        "disable": ["COLORED_SHADOWS", "CLOUD_SHADOWS", "MOTION_BLUR", "AURORA", "GALAXY"],
-        "enable": [],
-    },
-    "medium": {
-        "values": {"SHADOW_MODE": "2", "SSAO": "1", "CLOUD_MODE": "1", "CLOUD_QUALITY": "2",
-                   "VOLUMETRIC_LIGHT": "1", "WATER_MODE": "2", "WATER_REFLECT": "2",
-                   "PBR": "0", "FOG_MODE": "2", "SHADOW_RES": "2048"},
-        "disable": ["MOTION_BLUR", "COLORED_SHADOWS"],
-        "enable": [],
-    },
-    "high": {
-        "values": {"SHADOW_MODE": "3", "SSAO": "2", "CLOUD_MODE": "2", "CLOUD_QUALITY": "3",
-                   "VOLUMETRIC_LIGHT": "2", "WATER_MODE": "3", "WATER_REFLECT": "3",
-                   "PBR": "1", "FOG_MODE": "3", "SHADOW_RES": "2048", "GODRAY_SAMPLES": "14"},
-        "disable": ["MOTION_BLUR"],
-        "enable": ["TAA"],
-    },
-    "ultra": {
-        "values": {"SHADOW_MODE": "3", "SSAO": "3", "CLOUD_MODE": "2", "CLOUD_QUALITY": "4",
-                   "VOLUMETRIC_LIGHT": "3", "WATER_MODE": "3", "WATER_REFLECT": "3",
-                   "PBR": "2", "FOG_MODE": "3", "SHADOW_RES": "4096", "GODRAY_SAMPLES": "20",
-                   "SHARPEN": "1", "FILM_GRAIN": "0.02"},
-        "disable": [],
-        "enable": ["TAA", "DOF", "MOTION_BLUR"],
-    },
-    "extreme": {
-        "values": {"SHADOW_MODE": "4", "SSAO": "4", "CLOUD_MODE": "2", "CLOUD_QUALITY": "5",
-                   "VOLUMETRIC_LIGHT": "3", "WATER_MODE": "3", "WATER_REFLECT": "3",
-                   "PBR": "2", "FOG_MODE": "3", "SHADOW_RES": "8192", "GODRAY_SAMPLES": "20",
-                   "SHARPEN": "2", "FILM_GRAIN": "0.05", "CLOUD_SHADOWS": "1"},
-        "disable": [],
-        "enable": ["TAA", "DOF", "MOTION_BLUR"],
-    },
-    "performance-mode": {
-        "values": {},
-        "disable": [],
-        "enable": ["PERFORMANCE_MODE"],
-    },
-    "all-off": {
-        "values": {},
-        "disable": ["SHADOWS", "GODRAYS"],
-        "enable": [],
-    },
-}
+def _profiles_from_options() -> dict:
+    """Build the validation profiles from tools/options.py so they never drift."""
+    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+    import options as opt  # noqa: E402
+
+    out: dict[str, dict] = {}
+    for name, line in opt.PROFILES.items():
+        values, disable, enable = {}, [], []
+        for tok in line.split():
+            if tok.startswith("!"):
+                disable.append(tok[1:])
+            elif "=" in tok:
+                k, v = tok.split("=", 1)
+                values[k] = v
+            else:
+                enable.append(tok)
+        out[name.lower()] = {"values": values, "disable": disable, "enable": enable}
+    flags = [o[0] for o in opt.OPTIONS if o[2] is None]
+    # stress profiles: every flag on / every flag off, every slider at its first/last value
+    out["everything-on"] = {
+        "values": {o[0]: o[2][-1] for o in opt.OPTIONS if o[2] is not None and o[0] in
+                   ("SHADOW_QUALITY", "SKY_QUALITY", "WATER_REFLECTION", "TONEMAP")},
+        "disable": [], "enable": flags}
+    out["everything-off"] = {
+        "values": {o[0]: o[2][0] for o in opt.OPTIONS if o[2] is not None and o[0] in
+                   ("SHADOW_QUALITY", "SKY_QUALITY", "WATER_REFLECTION", "TONEMAP")},
+        "disable": flags, "enable": []}
+    out["acesfilm-tonemap"] = {"values": {"TONEMAP": "1"}, "disable": [], "enable": []}
+    out["reinhard-tonemap"] = {"values": {"TONEMAP": "2"}, "disable": [], "enable": []}
+    return out
+
+
+PROFILES: dict[str, dict] = _profiles_from_options()
 
 
 # ---------------------------------------------------------------------------

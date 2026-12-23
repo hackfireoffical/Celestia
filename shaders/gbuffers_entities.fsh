@@ -1,9 +1,5 @@
 #version 120
-/* DRAWBUFFERS:012 */
-/*
- * Celestia — gbuffers_entities.fsh
- * Purpose : Lit entities, including the vanilla hurt-flash colour in gl_Color.
- * Author  : Celestia contributors (HackFire). License: MIT.
- */
+/* DRAWBUFFERS:0 */
+/* Celestia v2 — thin wrapper; the code lives in /lib/lit.fsh */
 #define ENTITY
 #include "/lib/lit.fsh"

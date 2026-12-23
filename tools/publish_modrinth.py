@@ -4,23 +4,30 @@ import json, os, sys, urllib.request
 
 API = "https://api.modrinth.com/v2"
 UA = "hackfireoffical/Celestia (github actions)"
-FROM, TO = os.environ.get("MC_FROM", "1.20.1"), os.environ.get("MC_TO", "26.3")
+FROM, TO = os.environ.get("MC_FROM", "1.7"), os.environ.get("MC_TO", "26.4.1")
 SLUG = os.environ.get("MODRINTH_SLUG", "celestiasky")
 
 def get(path):
     req = urllib.request.Request(API + path, headers={"User-Agent": UA})
     return json.load(urllib.request.urlopen(req))
 
+def key(version):
+    """1.7 -> (1, 7, 0), 26.4.1 -> (26, 4, 1)."""
+    parts = [int(p) for p in version.split(".")]
+    return tuple(parts + [0] * (3 - len(parts)))
+
 def game_versions():
-    tags = get("/tag/game_version")
-    rel = {t["version"]: t["date"] for t in tags if t["version_type"] == "release"}
-    lo = rel[FROM]
-    hi = rel.get(TO, max(rel.values()))   # 26.3 not out yet -> everything up to latest
-    picked = sorted((v for v, d in rel.items() if lo <= d <= hi), key=lambda v: rel[v])
+    releases = [t["version"] for t in get("/tag/game_version") if t["version_type"] == "release"]
+    picked = sorted((v for v in releases if key(FROM) <= key(v) <= key(TO)), key=key)
+    if not picked:
+        sys.exit(f"no Minecraft releases between {FROM} and {TO}")
     print(f"{len(picked)} versions: {picked[0]} .. {picked[-1]}")
     return picked
 
 def main():
+    if "--dry-run" in sys.argv:
+        game_versions()
+        return
     token = os.environ["MODRINTH_TOKEN"]
     zip_path, version = sys.argv[1], sys.argv[2]
     project_id = get(f"/project/{SLUG}")["id"]

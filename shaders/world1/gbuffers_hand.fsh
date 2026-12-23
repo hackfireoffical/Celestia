@@ -1,12 +1,5 @@
 #version 120
-/* DRAWBUFFERS:012 */
-/*
- * Celestia — world1/gbuffers_hand.fsh
- * Purpose : dimension override. Defines DIM_END and includes the shared lit
- *           fragment stage, so lighting, ambient and emissive follow the
- *           dimension without a second copy of the code.
- * Author  : Celestia contributors (HackFire). License: MIT.
- */
+/* DRAWBUFFERS:0 */
+/* Celestia v2 — thin wrapper; the code lives in /lib/lit.fsh */
 #define DIM_END
-#define HAND
 #include "/lib/lit.fsh"

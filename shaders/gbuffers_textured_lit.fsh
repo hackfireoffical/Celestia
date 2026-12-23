@@ -1,9 +1,7 @@
 #version 120
-/* DRAWBUFFERS:012 */
-/*
- * Celestia — gbuffers_textured_lit.fsh
- * Purpose : Lit particles with the standard material path.
- * Author  : Celestia contributors (HackFire). License: MIT.
- */
-#define PARTICLE
-#include "/lib/lit.fsh"
+/* DRAWBUFFERS:0 */
+/* Celestia v2 — thin wrapper; the code lives in /lib/simple.fsh */
+#define USE_TEXTURE
+#define ALPHA_TEST
+#define USE_LIGHTSCALE
+#include "/lib/simple.fsh"

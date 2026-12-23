@@ -1,8 +1,3 @@
 #version 120
-/*
- * Celestia — gbuffers_block.vsh
- * Purpose : Block-entity geometry (chests, signs, beds, banners).
- * Author  : Celestia contributors (HackFire). License: MIT.
- */
-#define BLOCK
+/* Celestia v2 — thin wrapper; the code lives in /lib/lit.vsh */
 #include "/lib/lit.vsh"

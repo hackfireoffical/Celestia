@@ -1,0 +1,27 @@
+name: Apply sky fix (one-time)
+
+on:
+  push:
+    branches: [main]
+    paths: [".github/workflows/apply-port.yml"]
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply, verify, commit
+        run: |
+          set -euo pipefail
+          python3 .port/apply.py
+          rm -rf .port
+          git add -A shaders .port
+          tree=$(git write-tree)
+          test "$(git rev-parse $tree:shaders)" = 55d132f69fb2b4aa14027b92e42a8679fcfc1354
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Blocky 3D clouds and a smooth sky below the horizon"
+          git push

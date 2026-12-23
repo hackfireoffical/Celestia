@@ -22,6 +22,8 @@ vec3 sunColorAt(float sunH) {
     return mix(vec3(1.0, 0.93, 0.82), vec3(1.0, 0.50, 0.20), twilightFactor(sunH));
 }
 
+#include "/lib/nightsky.glsl"
+
 /* ------------------------------------------------------------ light terms */
 /* Direct light and hemispherical sky ambient for lit geometry. Colours are linear
  * HDR; the final stage tone-maps them. */
@@ -72,12 +74,7 @@ vec3 skyDayColor(vec3 d, vec3 sunD) {
 }
 
 vec3 skyNightColor(vec3 d) {
-    float up = saturate(d.y);
-    vec3 zen = vec3(0.004, 0.007, 0.032);
-    vec3 hor = vec3(0.046, 0.028, 0.112);
-    vec3 c = mix(zen, hor, pow(1.0 - up, 2.5));
-    c = mix(c, hor * 0.6, saturate(-d.y * 2.0));
-    return c * NIGHT_VISIBILITY;
+    return cmToScene(cmNightGradient(d)) * NIGHT_VISIBILITY;
 }
 
 /* Sky gradient only: no stars, clouds or discs. Used for fog and reflections. */
@@ -265,20 +262,8 @@ vec3 renderSky(vec3 d, vec3 moonTex) {
     float open = 1.0 - cloudA;
     float horizonFade = smoothstep(-0.05, 0.12, d.y);
 
-    vec3 nightStuff = vec3(0.0);
-#ifdef STARS
-    nightStuff += starField(d);
-#endif
-#ifdef MILKY_WAY
-    nightStuff += milkyWay(d);
-#endif
-#ifdef AURORA
-    nightStuff += aurora(d);
-#endif
-#ifdef SHOOTING_STARS
-    nightStuff += shootingStars(d);
-#endif
-    col += nightStuff * night * open * horizonFade * rainDim;
+    float nightAmt = night * open * horizonFade * rainDim;
+    if (nightAmt > 0.003) col += cmNightExtras(d, sunD, moonD) * nightAmt;
 
     /* sun disc and glow */
     float cs = dot(d, sunD);
@@ -303,9 +288,7 @@ vec3 skyReflection(vec3 d) {
     vec3 moonD = moonDirW();
     float night = nightFactor(sunD.y);
     vec3 col = skyBase(d, sunD);
-#ifdef STARS
-    col += starField(d) * night * smoothstep(0.0, 0.1, d.y) * 0.8 * (1.0 - rainStrength);
-#endif
+    if (night > 0.003) col += cmNightExtras(d, sunD, moonD) * (night * 0.8 * (1.0 - rainStrength));
     float cs = max(dot(d, sunD), 0.0);
     col += sunColorAt(sunD.y) * (pow(cs, 600.0) * 12.0 + pow(cs, 24.0) * 0.25) * (1.0 - rainStrength);
     float mg = max(dot(d, moonD), 0.0);

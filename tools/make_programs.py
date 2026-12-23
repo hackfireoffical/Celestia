@@ -46,7 +46,11 @@ SIMPLE = {
 DIMS = {"world1": "DIM_END", "world-1": "DIM_NETHER"}
 
 
+WRITTEN = set()
+
+
 def wr(path, text):
+    WRITTEN.add(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(text)
 
@@ -99,6 +103,22 @@ def main():
     wr(ROOT / "composite.fsh", frag([], "/lib/composite.fsh", es=True))
     for folder, dim in DIMS.items():
         wr(ROOT / folder / "composite.fsh", frag([], "/lib/composite.fsh", dim, es=True))
+
+    mirror_dimensions()
+
+
+def mirror_dimensions():
+    """Iris does not fall back to the root for a dimension folder, so copy the rest."""
+    programs = sorted([*ROOT.glob("*.vsh"), *ROOT.glob("*.fsh")])
+    for folder, dim in DIMS.items():
+        for src in programs:
+            dst = ROOT / folder / src.name
+            if dst in WRITTEN:
+                continue
+            lines = src.read_text().split("\n")
+            i = next(n for n, line in enumerate(lines) if line.startswith("#version"))
+            lines.insert(i + 1, f"#define {dim}")
+            wr(dst, "\n".join(lines))
 
 
 if __name__ == "__main__":

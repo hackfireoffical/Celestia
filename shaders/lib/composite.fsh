@@ -28,16 +28,13 @@ void main() {
     float skyLight = saturate(float(eyeBrightnessSmooth.y) / 200.0);
 
 #if defined(DIM_END)
-    if (isSky) color = renderSkyEnd(dirW);
     vec3 fogCol = vec3(0.045, 0.025, 0.085);
     float haze = 1.0 - exp(-dist * 0.0025 * FOG_DENSITY);
 #elif defined(DIM_NETHER)
     vec3 fogCol = toLinear(fogColor);
-    if (isSky) color = fogCol;
     float haze = 1.0 - exp(-dist * 0.018 * FOG_DENSITY);
 #else
     vec3 sunD = sunDirW();
-    if (isSky) color = renderSky(dirW, color);
     vec3 fogCol = skyFog(dirW, sunD) * (0.04 + 0.96 * skyLight);
     float haze = 1.0 - exp(-dist * 0.0030 * FOG_DENSITY);
     haze = mix(haze, 1.0 - exp(-dist * 0.012), rainStrength * 0.8);
@@ -81,8 +78,8 @@ void main() {
             }
             acc /= float(GODRAY_SAMPLES);
             float fall = sq(saturate(1.0 - length((suv - texcoord) * vec2(aspectRatio, 1.0)) * 0.6));
-            vec3 rayCol = moonUp ? vec3(0.20, 0.28, 0.60) : sunColorAt(sunD.y);
-            color += rayCol * acc * fall * vis * 0.35 * GODRAY_STRENGTH;
+            vec3 rayCol = moonUp ? vec3(0.08, 0.12, 0.28) : sunColorAt(sunD.y);
+            color += rayCol * acc * fall * vis * 0.25 * GODRAY_STRENGTH;
         }
     }
 #endif

@@ -55,5 +55,9 @@ void main() {
     c.rgb *= ls;
 #endif
     c.rgb *= BRIGHT;
+#if defined(WEATHER) && RAIN_EFFECTS == 1
+    c.rgb = max(c.rgb, toLinear(vec3(0.62, 0.70, 0.84)) * clamp(luma(ambSky) * 1.6, 0.12, 0.85));
+    c.a *= 0.75;
+#endif
     gl_FragData[0] = c;
 }

@@ -98,11 +98,13 @@ def main():
 
     # composites: the first pass is a wrapper written as GLSL ES 3.20 (see lib/compat.glsl);
     # composite1, composite2 and final are hand-written files with the same header.
-    for n in ("composite", "composite1", "composite2", "final"):
+    for n in ("deferred", "composite", "composite1", "composite2", "final"):
         wr(ROOT / f"{n}.vsh", FULLSCREEN_VSH)
     wr(ROOT / "composite.fsh", frag([], "/lib/composite.fsh", es=True))
+    wr(ROOT / "deferred.fsh", frag([], "/lib/sky.fsh", es=True))
     for folder, dim in DIMS.items():
         wr(ROOT / folder / "composite.fsh", frag([], "/lib/composite.fsh", dim, es=True))
+        wr(ROOT / folder / "deferred.fsh", frag([], "/lib/sky.fsh", dim, es=True))
 
     mirror_dimensions()
 

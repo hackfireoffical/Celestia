@@ -51,6 +51,7 @@ const float sunPathRotation     = -20.0;
 const bool shadowHardwareFiltering = false;
 const bool shadowtexNearest     = true;
 const bool shadowtex1Nearest    = true;
+const bool shadowtex0Nearest    = true;
 
 /* Buffer formats. Iris reads these directives from the source text. They sit in a
  * comment on purpose: compiled, the RGBA16F token is the only thing in the pack that

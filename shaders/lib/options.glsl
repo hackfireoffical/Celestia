@@ -18,6 +18,7 @@
 #define SHADOW_SOFTNESS 1.0 //[0.5 1.0 1.5 2.0]
 #define SHADOW_STRENGTH 0.9 //[0.5 0.7 0.9 1.0]
 #define PIXEL_SHADOWS 16 //[0 8 16 32]
+#define COLORED_SHADOWS 1 //[0 1]
 #define SKY_QUALITY 0 //[0 1 2]
 #define STARS
 #define STAR_DENSITY 1.0 //[0.5 0.75 1.0 1.5 2.0]
@@ -58,7 +59,7 @@
 #define EXPOSURE 1.0 //[0.6 0.8 1.0 1.2 1.5 2.0]
 #define TONEMAP 0 //[0 1 2]
 #define CONTRAST 1.05 //[0.9 1.0 1.05 1.1 1.2]
-#define SATURATION 1.1 //[0.8 0.9 1.0 1.1 1.2 1.3]
+#define SATURATION 0.8 //[0.8 0.9 1.0 1.1 1.2 1.3]
 #define TEMPERATURE 0.0 //[-0.2 -0.1 0.0 0.1 0.2]
 #define VIGNETTE 0.2 //[0.0 0.1 0.2 0.3 0.45]
 #define MOTION_BLUR 0 //[0 1]

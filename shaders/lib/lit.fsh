@@ -94,12 +94,12 @@ void main() {
 
     vec3 L = normalize(shadowLightPosition);
     float nl = dot(N, L);
-    float shadow = 1.0;
+    vec3 shadow = vec3(1.0);
 #ifdef SHADOWS
     if (nl > 0.0 && sl > 0.02 && luma(sunL) > 0.001) shadow = getShadow(viewPos, Nw, nl);
 #endif
     float gate = smoothstep(0.25, 0.85, sl);
-    float direct = saturate(nl) * mix(1.0, shadow, SHADOW_STRENGTH) * gate;
+    vec3 direct = saturate(nl) * mix(vec3(1.0), shadow, SHADOW_STRENGTH) * gate;
 
     vec3 amb = mix(ambG, ambS, Nw.y * 0.5 + 0.5) * (0.06 + 0.94 * sl * sl);
     float b = bl * bl * bl;

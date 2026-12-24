@@ -15,7 +15,7 @@ SCREENS = {
     "LIGHTING": ["SUN_STRENGTH", "AMBIENT_STRENGTH", "NIGHT_VISIBILITY", "BLOCKLIGHT_STRENGTH",
                  "MIN_LIGHT", "EMISSIVE_STRENGTH"],
     "SHADOWS": ["SHADOWS", "SHADOW_RES", "SHADOW_DISTANCE", "SHADOW_QUALITY", "SHADOW_SOFTNESS",
-                "SHADOW_STRENGTH", "PIXEL_SHADOWS"],
+                "SHADOW_STRENGTH", "PIXEL_SHADOWS", "COLORED_SHADOWS"],
     "SKY": ["SKY_QUALITY", "STARS", "STAR_DENSITY", "STAR_BRIGHTNESS", "MILKY_WAY", "AURORA",
             "AURORA_STRENGTH", "SHOOTING_STARS", "SUN_SIZE", "MOON_BRIGHTNESS"],
     "CLOUDS": ["CLOUDS", "CLOUD_AMOUNT", "CLOUD_SPEED"],
@@ -76,6 +76,8 @@ OPTIONS = [
      "How dark shadows are. Cost: none."),
     ("PIXEL_SHADOWS", "16", S("0", "8", "16", "32"), "Pixel Shadows",
      "Snaps shadows to block pixels: 0 = smooth, 16 = matches vanilla textures. Cost: none."),
+    ("COLORED_SHADOWS", "1", S("0", "1"), "Colored Shadows",
+     "Sunlight through stained glass casts its color. Cost: low to medium."),
     # ---- sky
     ("SKY_QUALITY", "0", S("0", "1", "2"), "Sky Quality",
      "Detail of the night sky, aurora and Milky Way: 0 = fast, 1 = balanced, 2 = best. Cost: low to medium."),
@@ -153,7 +155,7 @@ OPTIONS = [
      "How bright light is squeezed onto the screen: Soft Filmic, ACES or Reinhard. Cost: none."),
     ("CONTRAST", "1.05", S("0.9", "1.0", "1.05", "1.1", "1.2"), "Contrast",
      "Difference between dark and bright. Cost: none."),
-    ("SATURATION", "1.1", S("0.8", "0.9", "1.0", "1.1", "1.2", "1.3"), "Saturation",
+    ("SATURATION", "0.8", S("0.8", "0.9", "1.0", "1.1", "1.2", "1.3"), "Saturation",
      "Colour intensity. Cost: none."),
     ("TEMPERATURE", "0.0", S("-0.2", "-0.1", "0.0", "0.1", "0.2"), "Colour Temperature",
      "Negative is cooler and bluer, positive is warmer. Cost: none."),
@@ -177,6 +179,7 @@ VALUE_LABELS = {
     "LIGHTNING_FLASH": {"0": "Off", "1": "On"},
     "COLOR_SCHEME": {"0": "Natural", "1": "Celestia", "2": "Golden Hour", "3": "Frost", "4": "Pastel"},
     "RAINBOW": {"0": "Off", "1": "On"},
+    "COLORED_SHADOWS": {"0": "Off", "1": "On"},
     "TONEMAP": {"0": "Soft Filmic", "1": "ACES", "2": "Reinhard"},
     "SHADOW_QUALITY": {"0": "Fast (1 tap)", "1": "Soft (4 taps)", "2": "Smooth (8 taps)"},
     "SKY_QUALITY": {"0": "Low", "1": "Medium", "2": "High"},
@@ -188,8 +191,8 @@ VALUE_LABELS = {
 PROFILE_LABELS = {"LOW": "Low (fastest)", "MEDIUM": "Medium (recommended)", "HIGH": "High"}
 
 PROFILES = {
-    "LOW": "SHADOW_RES=1024 SHADOW_DISTANCE=48.0 SHADOW_QUALITY=0 SKY_QUALITY=0 BLOOM_STRENGTH=0.35 "
-           "GODRAYS=0 GODRAY_SAMPLES=4 MOTION_BLUR=0",
-    "MEDIUM": "SHADOW_RES=1536 SHADOW_DISTANCE=64.0 SHADOW_QUALITY=1 SKY_QUALITY=0 GODRAYS=1 GODRAY_SAMPLES=6 MOTION_BLUR=0",
-    "HIGH": "SHADOW_RES=3072 SHADOW_DISTANCE=128.0 SHADOW_QUALITY=2 SKY_QUALITY=2 GODRAYS=1 GODRAY_SAMPLES=12 MOTION_BLUR=0",
+    "LOW": "COLORED_SHADOWS=0 SHADOW_RES=1024 SHADOW_DISTANCE=48.0 SHADOW_QUALITY=0 SKY_QUALITY=0 BLOOM_STRENGTH=0.35 "
+           "GODRAYS=0 GODRAY_SAMPLES=4 MOTION_BLUR=0 SATURATION=0.8",
+    "MEDIUM": "COLORED_SHADOWS=1 SHADOW_RES=1536 SHADOW_DISTANCE=64.0 SHADOW_QUALITY=1 SKY_QUALITY=0 GODRAYS=1 GODRAY_SAMPLES=6 MOTION_BLUR=0 SATURATION=0.8",
+    "HIGH": "COLORED_SHADOWS=1 SHADOW_RES=3072 SHADOW_DISTANCE=128.0 SHADOW_QUALITY=2 SKY_QUALITY=2 GODRAYS=1 GODRAY_SAMPLES=12 MOTION_BLUR=0 SATURATION=0.8",
 }

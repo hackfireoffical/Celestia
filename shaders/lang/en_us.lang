@@ -63,6 +63,11 @@ value.PIXEL_SHADOWS.8=Chunky
 value.PIXEL_SHADOWS.16=Vanilla
 value.PIXEL_SHADOWS.32=Fine
 
+option.COLORED_SHADOWS=Colored Shadows
+option.COLORED_SHADOWS.comment=Sunlight through stained glass casts its color. Cost: low to medium.
+value.COLORED_SHADOWS.0=Off
+value.COLORED_SHADOWS.1=On
+
 option.SKY_QUALITY=Sky Quality
 option.SKY_QUALITY.comment=Detail of the night sky, aurora and Milky Way: 0 = fast, 1 = balanced, 2 = best. Cost: low to medium.
 value.SKY_QUALITY.0=Low

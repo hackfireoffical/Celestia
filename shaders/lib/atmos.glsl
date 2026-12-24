@@ -82,7 +82,7 @@ vec3 skyDayColor(vec3 d, vec3 sunD) {
 
     float cg = max(dot(d, sunD), 0.0);
     vec3 mieCol = mix(vec3(1.00, 0.85, 0.62), vec3(1.00, 0.45, 0.18), tw);
-    c += mieCol * (pow(cg, 5.0) * 0.30 + pow(cg, 40.0) * 0.80) * (0.5 + 0.5 * tw);
+    c += mieCol * (pow(cg, 5.0) * 0.18 + pow(cg, 40.0) * 0.35) * (0.5 + 0.5 * tw);
     /* sunset belt on the sun's side of the horizon */
     c += vec3(1.0, 0.42, 0.18) * tw * cg * cg * pow(1.0 - up, 6.0) * 0.80;
     return c;
@@ -231,8 +231,8 @@ float cloudCell(vec2 c, float thr) {
 vec4 cloudLayer(vec3 d, vec3 sunD, vec3 moonD) {
     if (d.y < 0.03) return vec4(0.0);
     const float CELL = 12.0;
-    const float THICK = 5.0;
-    float base = clamp(192.0 - cameraPosition.y, 40.0, 400.0);
+    const float THICK = 11.0;
+    float base = clamp(186.0 - cameraPosition.y, 34.0, 400.0);
     float t0 = base / d.y;
     float fade = (1.0 - smoothstep(350.0, 1100.0, t0)) * smoothstep(0.03, 0.12, d.y);
     if (fade <= 0.002) return vec4(0.0);
@@ -246,7 +246,7 @@ vec4 cloudLayer(vec3 d, vec3 sunD, vec3 moonD) {
     vec2 tDelta = abs(1.0 / dir);
     vec2 tMax = (cell + max(stp, 0.0) - o) / dir;
     float len = THICK / d.y;
-    float thr = 0.80 - CLOUD_AMOUNT * 0.42 - rainStrength * 0.22;
+    float thr = 0.80 - CLOUD_AMOUNT * 0.42 - rainStrength * 0.16;
 
     float hit = -1.0;
     float t = 0.0;
@@ -312,13 +312,13 @@ vec3 renderSky(vec3 d, vec3 moonTex) {
     float ang = acos(clamp(cs, -1.0, 1.0));
     float sr = 0.032 * SUN_SIZE;
     float disc = 1.0 - smoothstep(sr * 0.85, sr, ang);
-    float sunGlow = exp(-ang * 22.0 / SUN_SIZE) * 0.55;
-    col += sunColorAt(sunH) * (disc * 14.0 + sunGlow) * open * horizonFade * (1.0 - rainStrength * 0.8);
+    float sunGlow = exp(-ang * 22.0 / SUN_SIZE) * 0.22;
+    col += sunColorAt(sunH) * (disc * 4.0 + sunGlow) * open * horizonFade * (1.0 - rainStrength * 0.8);
 
     /* vanilla moon quad (phases, pixel look) plus a soft halo */
     float mg = max(dot(d, moonD), 0.0);
-    vec3 halo = vec3(0.25, 0.32, 0.65) * (pow(mg, 220.0) * 0.50 + pow(mg, 30.0) * 0.06);
-    col += (moonTex * 2.4 * (0.35 + 0.65 * night) + halo * night) * MOON_BRIGHTNESS * open * rainDim;
+    vec3 halo = vec3(0.25, 0.32, 0.65) * (pow(mg, 220.0) * 0.20 + pow(mg, 30.0) * 0.025);
+    col += (moonTex * 1.1 * (0.35 + 0.65 * night) + halo * night) * MOON_BRIGHTNESS * open * rainDim;
 
 #if RAINBOW == 1
     float bow = wetness * (1.0 - rainStrength) * smoothstep(0.05, 0.30, sunH) * smoothstep(0.0, 0.10, d.y);

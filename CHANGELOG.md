@@ -14,7 +14,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - Color schemes, rainbow after rain, pixel shadows, torch flicker and pulsing glow blocks.
 - Advanced settings screen.
 
+### Fixed
+- Glass, water and rain now blend over the sky (no more dark glass or dark rain).
+
 ### Changed
+- Bigger black hole with lensing, overhead aurora, thicker clouds, softer sun and moon.
+- Colored shadows. Saturation 0.8 on every profile.
 - Mobile defaults: shadow map 1536, distance 64, low sky quality, no block-entity shadows.
 
 ## [3.0.0] — 2026-12-06

@@ -28,16 +28,13 @@ void main() {
     float skyLight = saturate(float(eyeBrightnessSmooth.y) / 200.0);
 
 #if defined(DIM_END)
-    if (isSky) color = renderSkyEnd(dirW);
     vec3 fogCol = vec3(0.045, 0.025, 0.085);
     float haze = 1.0 - exp(-dist * 0.0025 * FOG_DENSITY);
 #elif defined(DIM_NETHER)
     vec3 fogCol = toLinear(fogColor);
-    if (isSky) color = fogCol;
     float haze = 1.0 - exp(-dist * 0.018 * FOG_DENSITY);
 #else
     vec3 sunD = sunDirW();
-    if (isSky) color = renderSky(dirW, color);
     vec3 fogCol = skyFog(dirW, sunD) * (0.04 + 0.96 * skyLight);
     float haze = 1.0 - exp(-dist * 0.0030 * FOG_DENSITY);
     haze = mix(haze, 1.0 - exp(-dist * 0.012), rainStrength * 0.8);
@@ -67,20 +64,61 @@ void main() {
 
 #if GODRAYS == 1 && !defined(DIM_END) && !defined(DIM_NETHER)
     if (isEyeInWater == 0) {
-        float vis = smoothstep(0.0, 0.15, sunD.y) * (1.0 - rainStrength);
-        vec4 sc = gbufferProjection * vec4(sunPosition, 1.0);
+        bool moonUp = sunD.y < -0.05;
+        float vis = smoothstep(0.0, 0.15, moonUp ? moonDirW().y : sunD.y) * (1.0 - rainStrength);
+        vec4 sc = gbufferProjection * vec4(moonUp ? moonPosition : sunPosition, 1.0);
         if (sc.w > 0.0 && vis > 0.0) {
             vec2 suv = sc.xy / sc.w * 0.5 + 0.5;
-            vec2 delta = (suv - texcoord) / 8.0;
+            vec2 delta = (suv - texcoord) / float(GODRAY_SAMPLES);
             vec2 p = texcoord + delta * ign(gl_FragCoord.xy);
             float acc = 0.0;
-            for (int i = 0; i < 8; i++) {
+            for (int i = 0; i < GODRAY_SAMPLES; i++) {
                 p += delta;
                 acc += step(0.9999, texture2D(depthtex0, clamp(p, vec2(0.001), vec2(0.999))).r);
             }
-            acc /= 8.0;
+            acc /= float(GODRAY_SAMPLES);
             float fall = sq(saturate(1.0 - length((suv - texcoord) * vec2(aspectRatio, 1.0)) * 0.6));
-            color += sunColorAt(sunD.y) * acc * fall * vis * 0.35 * GODRAY_STRENGTH;
+            vec3 rayCol = moonUp ? vec3(0.08, 0.12, 0.28) : sunColorAt(sunD.y);
+            color += rayCol * acc * fall * vis * 0.25 * GODRAY_STRENGTH;
+        }
+    }
+#endif
+
+#if LENS_FLARE == 1 && !defined(DIM_END) && !defined(DIM_NETHER)
+    if (isEyeInWater == 0) {
+        bool night = sunD.y < -0.05;
+        vec3 lp = night ? moonPosition : sunPosition;
+        vec4 lc = gbufferProjection * vec4(lp, 1.0);
+        if (lp.z < 0.0 && lc.w > 0.0) {
+            vec2 s = lc.xy / lc.w * 0.5 + 0.5;
+            float edge = 1.0 - smoothstep(0.75, 1.15, length(s * 2.0 - 1.0));
+            float up = smoothstep(0.0, 0.10, night ? moonDirW().y : sunD.y);
+            float power = edge * up * (1.0 - rainStrength);
+            if (power > 0.001) {
+                float open = 0.0;      /* hidden behind blocks = no flare */
+                for (int i = 0; i < 5; i++) {
+                    vec2 off = (i == 0) ? vec2(0.0) : vec2((i < 3) ? 0.012 : -0.012, (i == 1 || i == 3) ? 0.02 : -0.02);
+                    open += step(1.0, texture2D(depthtex0, clamp(s + off, vec2(0.001), vec2(0.999))).r);
+                }
+                power *= open / 5.0;
+                vec2 asp = vec2(aspectRatio, 1.0);
+                vec2 rel = (texcoord - s) * asp;
+                vec2 axis = vec2(0.5) - s;
+                vec3 flare = vec3(1.0, 0.80, 0.55) * exp(-abs(rel.y) * 120.0) * exp(-abs(rel.x) * 3.5) * 0.30;
+                for (int i = 0; i < 4; i++) {
+                    float fi = float(i);
+                    float k = 0.55 + fi * 0.42;
+                    float r = 0.030 + 0.022 * mod(fi * 2.0, 3.0);
+                    float d = length((texcoord - (s + axis * k)) * asp);
+                    vec3 tint = (i == 0) ? vec3(1.0, 0.55, 0.25) : ((i == 1) ? vec3(0.35, 0.80, 0.55)
+                              : ((i == 2) ? vec3(0.45, 0.50, 1.00) : vec3(0.85, 0.40, 0.90)));
+                    flare += tint * smoothstep(r, r * 0.6, d) * 0.07;
+                }
+                float ring = length((texcoord - (s + axis * 2.0)) * asp);
+                flare += vec3(0.40, 0.55, 1.0) * exp(-sq((ring - 0.30) / 0.012)) * 0.06;
+                if (night) flare = vec3(luma(flare)) * vec3(0.45, 0.60, 1.0) * 0.6;
+                color += flare * power * LENS_FLARE_STRENGTH;
+            }
         }
     }
 #endif

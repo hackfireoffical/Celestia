@@ -42,7 +42,26 @@ vec3 encodeSRGB(vec3 c) {
 vec3 gradeColor(vec3 lin, float night) {
     lin *= vec3(1.0 + TEMPERATURE * 0.4, 1.0, 1.0 - TEMPERATURE * 0.4);
     lin = mix(vec3(luma(lin)), lin, SATURATION);
+    float mx = max(lin.r, max(lin.g, lin.b));
+    float mn = min(lin.r, min(lin.g, lin.b));
+    lin = max(mix(vec3(luma(lin)), lin, 1.0 + VIBRANCE * (1.0 - saturate(mx - mn))), vec3(0.0));
     vec3 c = encodeSRGB(lin);
+#if COLOR_SCHEME > 0
+    float y = saturate(luma(c));
+    float dk = (1.0 - y) * (1.0 - y);
+    float hi = y * y;
+  #if COLOR_SCHEME == 1
+    vec3 tint = vec3(0.015, -0.010, 0.060) * dk + vec3(0.050, 0.022, -0.035) * hi;
+  #elif COLOR_SCHEME == 2
+    vec3 tint = vec3(0.035, 0.005, -0.015) * dk + vec3(0.065, 0.030, -0.045) * hi;
+  #elif COLOR_SCHEME == 3
+    vec3 tint = vec3(-0.020, 0.010, 0.050) * dk + vec3(-0.030, 0.005, 0.035) * hi;
+  #else
+    vec3 tint = vec3(0.060, 0.040, 0.070) * dk + vec3(0.010, -0.005, 0.010) * hi;
+  #endif
+    /* fade out at pure black and white so neither gets washed */
+    c += tint * SCHEME_STRENGTH * smoothstep(0.0, 0.12, y) * (1.0 - smoothstep(0.92, 1.0, y));
+#endif
     c = (c - 0.5) * CONTRAST + 0.5;
     /* a trace of violet in the darks at night */
     c += vec3(0.010, 0.006, 0.026) * night * (1.0 - saturate(c * 2.0));

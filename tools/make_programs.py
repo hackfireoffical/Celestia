@@ -35,7 +35,7 @@ SIMPLE = {
     # name: (defines, dim-aware)
     "textured": (["USE_TEXTURE", "ALPHA_TEST", "USE_LIGHTSCALE"], True),
     "textured_lit": (["USE_TEXTURE", "ALPHA_TEST", "USE_LIGHTSCALE"], True),
-    "weather": (["USE_TEXTURE", "USE_LIGHTSCALE"], True),
+    "weather": (["WEATHER", "USE_TEXTURE", "USE_LIGHTSCALE"], True),
     "basic": ([], False),
     "beaconbeam": (["USE_TEXTURE", "BRIGHT 2.2"], False),
     "spidereyes": (["USE_TEXTURE", "ALPHA_TEST", "BRIGHT 2.5"], False),
@@ -83,7 +83,7 @@ def main():
             for folder, dim in DIMS.items():
                 wr(ROOT / folder / f"gbuffers_{name}.fsh", frag(defs, "/lib/lit.fsh", dim))
     for name, (defs, dimaware) in SIMPLE.items():
-        wr(ROOT / f"gbuffers_{name}.vsh", vert([], "/lib/simple.vsh"))
+        wr(ROOT / f"gbuffers_{name}.vsh", vert(["WEATHER"] if name == "weather" else [], "/lib/simple.vsh"))
         wr(ROOT / f"gbuffers_{name}.fsh", frag(defs, "/lib/simple.fsh"))
         if dimaware:
             for folder, dim in DIMS.items():
@@ -98,11 +98,13 @@ def main():
 
     # composites: the first pass is a wrapper written as GLSL ES 3.20 (see lib/compat.glsl);
     # composite1, composite2 and final are hand-written files with the same header.
-    for n in ("composite", "composite1", "composite2", "final"):
+    for n in ("deferred", "composite", "composite1", "composite2", "final"):
         wr(ROOT / f"{n}.vsh", FULLSCREEN_VSH)
     wr(ROOT / "composite.fsh", frag([], "/lib/composite.fsh", es=True))
+    wr(ROOT / "deferred.fsh", frag([], "/lib/sky.fsh", es=True))
     for folder, dim in DIMS.items():
         wr(ROOT / folder / "composite.fsh", frag([], "/lib/composite.fsh", dim, es=True))
+        wr(ROOT / folder / "deferred.fsh", frag([], "/lib/sky.fsh", dim, es=True))
 
     mirror_dimensions()
 

@@ -33,11 +33,17 @@ underwaterOverlay=false
 oldLighting=false
 oldHandLight=false
 separateAo=false
-rain.depth=true
+rain.depth=false
+program.shadow.enabled=SHADOWS
+program.composite1.enabled=BLOOM
+program.world-1/shadow.enabled=SHADOWS
+program.world-1/composite1.enabled=BLOOM
+program.world1/shadow.enabled=SHADOWS
+program.world1/composite1.enabled=BLOOM
 beacon.beam.depth=true
 frustum.culling=true
 shadowEntities=true
-shadowBlockEntities=true
+shadowBlockEntities=false
 
 """
 

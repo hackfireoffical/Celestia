@@ -30,12 +30,16 @@ uniform float aspectRatio;
 uniform float frameTimeCounter;
 uniform float rainStrength;
 uniform float wetness;
+uniform float thunderStrength;       /* Iris only, stays 0 elsewhere */
+uniform vec4 lightningBoltPosition;  /* Iris only */
 uniform float fogStart;
 uniform float fogEnd;
 uniform float near;
 uniform float far;
 
 uniform int isEyeInWater;
+uniform int heldBlockLightValue;
+uniform int heldBlockLightValue2;
 uniform int worldTime;
 uniform int frameCounter;
 uniform ivec2 eyeBrightnessSmooth;
@@ -49,6 +53,7 @@ const float sunPathRotation     = -20.0;
 const bool shadowHardwareFiltering = false;
 const bool shadowtexNearest     = true;
 const bool shadowtex1Nearest    = true;
+const bool shadowtex0Nearest    = true;
 
 /* Buffer formats. Iris reads these directives from the source text. They sit in a
  * comment on purpose: compiled, the RGBA16F token is the only thing in the pack that

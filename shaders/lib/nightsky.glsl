@@ -168,45 +168,28 @@ float curtainWave(float x, float ph, float t) {
     return 0.30 * sin(x * 0.70 + t * 0.060 + ph) + 0.14 * sin(x * 1.90 - t * 0.085 + ph * 2.3);
 }
 
-// d must already be yawed by the per-night angle (cmYaw).
+// Curtains on a layer overhead, running across the middle of the sky.
+// d is already yawed by the per-night angle (cmYaw).
 vec3 auroraColor(vec3 d, float t) {
-    float vis = smoothstep(0.03, 0.30, -d.z) * smoothstep(0.02, 0.10, d.y);
+    float vis = smoothstep(0.06, 0.30, d.y);
     if (vis <= 0.0) return vec3(0.0);
-    float dz = min(d.z, -0.03);
-    // Per-night palette: some nights green-dominant, some with strong violet tops / pink hems.
+    vec2 p = d.xz / (d.y + 0.22);
     float pn = cmYaw * 91.7 + 3.0;
-    float purple = (0.30 + 0.70 * hash11(pn)) * (0.85 + 0.15 * sin(t * 0.05));
-    float hem = 0.15 + 0.45 * hash11(pn + 17.0);
+    float purple = 0.30 + 0.70 * hash11(pn);
     vec3 acc = vec3(0.0);
     for (int k = 0; k < AURORA_QUALITY; k++) {
         float fk = float(k);
-        float z0 = -(0.85 + 0.45 * fk);
-        float ph = fk * 1.9;
-        float tt = z0 / dz;
-        float x = d.x * tt;
-        tt = (z0 + curtainWave(x, ph, t)) / dz;
-        x = d.x * tt;
-        tt = (z0 + curtainWave(x, ph, t)) / dz;
-        x = d.x * tt;
-        float y = d.y * tt;
-
-        float prof = smoothstep(0.10, 0.17, y) * exp(-max(y - 0.17, 0.0) * 2.3);
-        float n1 = vnoise2(vec2(x * 8.0, t * 0.18 + fk * 5.0));
-#if AURORA_QUALITY >= 2
-        float n2 = vnoise2(vec2(x * 21.0 + 4.0, t * 0.35 - fk * 3.0));
-        float rays = 0.25 + 0.75 * (0.6 * n1 + 0.4 * n2);
-#else
-        float rays = 0.25 + 0.75 * n1;
-#endif
-        rays *= rays;
-        float env = smoothstep(0.28, 0.68, vnoise2(vec2(x * 0.9 + t * 0.02, fk * 3.3 + 1.7)));
-
-        vec3 col = mix(vec3(0.15, 1.0, 0.45), vec3(0.10, 0.85, 0.80), smoothstep(0.18, 0.55, y));
-        col = mix(col, vec3(0.50, 0.28, 0.95), smoothstep(0.50, 1.10, y) * purple);
-        col = mix(col, vec3(0.95, 0.22, 0.48), (1.0 - smoothstep(0.10, 0.24, y)) * hem);
-        acc += col * (prof * rays * env * (1.0 - 0.2 * fk));
+        float side = (fk < 0.5) ? 0.0 : ((fk < 1.5) ? 0.75 : -0.75);
+        float off = p.y - side - curtainWave(p.x * 1.4, fk * 1.9, t);
+        float w = (off > 0.0) ? off * 3.2 : off * 9.0;      /* sharp hem, long soft side */
+        float band = exp(-w * w);
+        float rays = 0.25 + 0.75 * vnoise2(vec2(p.x * 9.0, t * 0.22 + fk * 5.0));
+        float env = 0.35 + 0.65 * smoothstep(0.20, 0.70, vnoise2(vec2(p.x * 0.8 + t * 0.02, fk * 3.3 + 1.7)));
+        vec3 col = mix(vec3(0.15, 1.0, 0.45), vec3(0.10, 0.85, 0.80), saturate(off * 3.0));
+        col = mix(col, vec3(0.50, 0.28, 0.95), saturate(off * 2.2 - 0.3) * purple);
+        acc += col * (band * rays * rays * env * (1.0 - 0.25 * fk));
     }
-    acc *= vis * 1.6;
+    acc *= vis * (1.0 - smoothstep(1.6, 3.2, abs(p.x))) * 1.6;
     return acc / (1.0 + acc);
 }
 
@@ -287,11 +270,11 @@ vec3 cmNightExtras(vec3 d, vec3 sunD, vec3 moonD) {
     float perNight = 0.55 + 0.45 * hash11(wd * 1.37 + 4.2);
     float s1 = 0.5 + 0.5 * sin(t * 0.031 + wd * 2.1);
     float s2 = 0.5 + 0.5 * sin(t * 0.073 + 1.7);
-    cmYaw = (hash11(wd * 2.71 + 1.3) - 0.5) * 1.5;
+    cmYaw = (hash11(wd * 2.71 + 1.3) - 0.5) * 0.8;
     float ca = cos(cmYaw);
     float sa = sin(cmYaw);
     vec3 da = vec3(ca * d.x - sa * d.z, d.y, sa * d.x + ca * d.z);
-    if (da.z < -0.03 && da.y > 0.02)
+    if (da.y > 0.06)
         add += auroraColor(da, t) * (AURORA_STRENGTH * perNight * mix(0.40, 1.0, s1 * 0.6 + s2 * 0.4));
 #endif
 

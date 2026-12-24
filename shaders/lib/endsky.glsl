@@ -7,7 +7,7 @@
 #define CELESTIA_ENDSKY_GLSL
 
 #define END_SAT_DIR normalize(vec3(0.34, 0.20, -0.92))
-#define END_BH_DIR  normalize(vec3(-0.62, 0.22, 0.75))
+#define END_BH_DIR  normalize(vec3(-0.62, 0.38, 0.75))
 
 vec3 endPlanet(vec3 d, vec3 base) {
     vec3 sd = END_SAT_DIR;
@@ -62,38 +62,70 @@ vec3 endPlanet(vec3 d, vec3 base) {
     return col;
 }
 
+#define END_BH_R 0.125
+
+/* gravity bends the view of whatever is behind the hole */
+vec3 endLens(vec3 d) {
+    vec3 bh = END_BH_DIR;
+    if (dot(d, bh) <= 0.0) return d;
+    vec3 off = d - bh * dot(d, bh);
+    float r2 = max(dot(off, off), 1.0e-4);
+    float k = sq(END_BH_R) * 1.8 / r2 * smoothstep(0.55, 0.20, sqrt(r2));
+    return normalize(d - off * min(k, 1.6));
+}
+
 vec3 endBlackHole(vec3 d, vec3 base) {
     vec3 bh = END_BH_DIR;
     float c = dot(d, bh);
-    if (c <= 0.0) return base;
-    float rb = 0.050;
+    if (c <= 0.35) return base;
+    float rb = END_BH_R;
+    float t = frameTimeCounter;
     vec3 t1 = normalize(cross(bh, vec3(0.0, 1.0, 0.0)));
     vec3 t2 = cross(bh, t1);
     vec2 g = vec2(dot(d, t1), dot(d, t2)) / c;
+    g = vec2(g.x * 0.985 + g.y * 0.174, g.y * 0.985 - g.x * 0.174);   /* slight tilt */
     float rr = length(g);
-    vec3 col = base;
 
-    /* accretion disc: a tilted, swirling ellipse */
-    vec2 e = vec2(g.x, g.y / 0.20);
-    float er = length(e);
-    float swirl = 0.65 + 0.35 * sin(atan(e.y, e.x) * 6.0 + er * 60.0 - frameTimeCounter * 1.2);
-    float disc = smoothstep(rb * 1.35, rb * 1.7, er) * (1.0 - smoothstep(rb * 3.0, rb * 5.0, er));
-    vec3 discCol = mix(vec3(1.0, 0.75, 0.40), vec3(0.90, 0.25, 0.08), smoothstep(rb * 1.5, rb * 4.5, er));
-    col += discCol * disc * swirl * 1.8;
+    /* soft halo */
+    vec3 col = base + vec3(0.55, 0.22, 0.55) * exp(-max(rr - rb, 0.0) / (rb * 1.1)) * 0.22;
 
-    /* lensed arc above the shadow and the photon ring */
-    float arc = exp(-sq((rr - rb * 1.85) / (rb * 0.28))) * smoothstep(-0.2, 0.6, g.y / rb);
-    col += vec3(1.0, 0.7, 0.4) * arc * 1.0;
-    float ring = exp(-sq((rr - rb * 1.15) / (rb * 0.10)));
-    col += vec3(1.0, 0.92, 0.80) * ring * 1.9;
+    /* lensed image of the far side of the disc, wrapping over and under */
+    float lr = (rr - rb * 1.55) / (rb * 0.42);
+    float wrap = exp(-lr * lr) * (g.y > 0.0 ? 1.0 : 0.45);
+    float flow = 0.70 + 0.30 * vnoise2(vec2(atan(g.y, g.x) * 5.0 - t * 0.6, rr * 60.0));
+    col += vec3(1.0, 0.62, 0.30) * wrap * flow * 1.3;
+    col += vec3(1.0, 0.95, 0.85) * exp(-sq((rr - rb * 1.08) / (rb * 0.055))) * 2.2;
 
     /* event horizon */
-    float shadow = 1.0 - smoothstep(rb * 0.92, rb * 1.02, rr);
-    col = mix(col, vec3(0.0), shadow);
+    col *= smoothstep(rb * 0.96, rb * 1.04, rr);
+
+    /* accretion disc: its near half passes in front of the hole */
+    vec2 e = vec2(g.x, g.y / 0.16);
+    float er = length(e) / rb;
+    float front = (g.y < 0.0 || rr > rb) ? 1.0 : 0.0;
+    float disc = smoothstep(1.25, 1.65, er) * (1.0 - smoothstep(2.6, 4.2, er)) * front;
+    if (disc > 0.001) {
+        float a = atan(e.y, e.x);
+        float spin = a * 3.0 + er * 5.0 - t * 1.4;
+        float n = vnoise2(vec2(er * 7.0, spin)) * 0.6 + vnoise2(vec2(er * 19.0, spin * 2.0)) * 0.4;
+        vec3 dc = mix(vec3(1.0, 0.93, 0.78), vec3(1.0, 0.45, 0.10), smoothstep(1.3, 2.3, er));
+        dc = mix(dc, vec3(0.50, 0.08, 0.35), smoothstep(2.3, 4.0, er));
+        float doppler = 1.0 - 0.55 * e.x / max(length(e), 1.0e-4);   /* approaching side is brighter */
+        col = col * (1.0 - disc * 0.55) + dc * disc * (0.35 + 1.3 * n * n) * doppler * 1.5;
+    }
+
+    /* faint polar jets */
+    float jet = exp(-sq(g.x / (rb * (0.10 + 0.05 * abs(g.y) / rb)))) * smoothstep(rb * 1.6, rb * 2.2, abs(g.y))
+              * exp(-abs(g.y) / (rb * 2.5));
+    col += vec3(0.45, 0.55, 1.0) * jet * (0.8 + 0.2 * sin(abs(g.y) * 90.0 - t * 6.0));
     return col;
 }
 
 vec3 renderSkyEnd(vec3 d) {
+    vec3 viewDir = d;
+#ifdef END_BLACK_HOLE
+    d = endLens(d);
+#endif
     float up = saturate(abs(d.y));
     vec3 c = mix(vec3(0.014, 0.008, 0.030), vec3(0.070, 0.030, 0.130), pow(1.0 - up, 2.0));
 #ifdef END_NEBULA
@@ -109,7 +141,7 @@ vec3 renderSkyEnd(vec3 d) {
     c = endPlanet(d, c);
 #endif
 #ifdef END_BLACK_HOLE
-    c = endBlackHole(d, c);
+    c = endBlackHole(viewDir, c);
 #endif
     return c;
 }

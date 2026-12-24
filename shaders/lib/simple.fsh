@@ -25,6 +25,19 @@ void main() {
 #ifdef USE_TEXTURE
     c *= texture2D(gtexture, texcoord);
 #endif
+#if defined(WEATHER) && RAIN_EFFECTS == 1
+    /* rain is blue, snow is white: only rain gets the extra drops */
+    vec4 base = texture2D(gtexture, texcoord);
+    if (base.b - base.r > 0.08 || base.a < 0.05) {
+        vec4 extra = texture2D(gtexture, texcoord * vec2(1.0, 1.7) + vec2(0.43, 0.27)) * glcolor;
+        if (extra.b - extra.r > 0.05) {
+            float a = max(c.a, extra.a * 0.7);
+            c = vec4(mix(c.rgb, extra.rgb, step(c.a, 0.05)), a);
+        }
+        c.rgb = mix(c.rgb, vec3(0.72, 0.80, 0.92), 0.45);
+        c.a *= 0.75;
+    }
+#endif
 #ifdef ALPHA_TEST
     if (c.a < 0.1) discard;
 #endif
@@ -42,5 +55,9 @@ void main() {
     c.rgb *= ls;
 #endif
     c.rgb *= BRIGHT;
+#if defined(WEATHER) && RAIN_EFFECTS == 1
+    c.rgb = max(c.rgb, toLinear(vec3(0.62, 0.70, 0.84)) * clamp(luma(ambSky) * 1.6, 0.12, 0.85));
+    c.a *= 0.75;
+#endif
     gl_FragData[0] = c;
 }

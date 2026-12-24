@@ -94,19 +94,50 @@ void main() {
 
     vec3 L = normalize(shadowLightPosition);
     float nl = dot(N, L);
-    float shadow = 1.0;
+    vec3 shadow = vec3(1.0);
 #ifdef SHADOWS
     if (nl > 0.0 && sl > 0.02 && luma(sunL) > 0.001) shadow = getShadow(viewPos, Nw, nl);
 #endif
     float gate = smoothstep(0.25, 0.85, sl);
-    float direct = saturate(nl) * mix(1.0, shadow, SHADOW_STRENGTH) * gate;
+    vec3 direct = saturate(nl) * mix(vec3(1.0), shadow, SHADOW_STRENGTH) * gate;
 
     vec3 amb = mix(ambG, ambS, Nw.y * 0.5 + 0.5) * (0.06 + 0.94 * sl * sl);
+#if DYNAMIC_LIGHT == 1
+    /* a held torch or lantern lights its surroundings, fading with distance */
+    float held = float(max(heldBlockLightValue, heldBlockLightValue2));
+    bl = max(bl, saturate((held - length(viewPos)) / 15.0));
+#endif
     float b = bl * bl * bl;
     vec3 torch = vec3(1.00, 0.55, 0.24) * (b * 1.9 + bl * 0.12) * BLOCKLIGHT_STRENGTH;
     vec3 minL = vec3(0.92, 0.96, 1.08) * MIN_LIGHT;
 
+    torch *= 1.0 + 0.05 * FLICKER_STRENGTH * sin(frameTimeCounter * 9.0) * sin(frameTimeCounter * 5.3);
+
+    float wet = 0.0;
+#if RAIN_EFFECTS == 1 && defined(TERRAIN) && !defined(DIM_END) && !defined(DIM_NETHER)
+    wet = wetness * smoothstep(0.85, 0.97, sl) * smoothstep(0.6, 0.95, Nw.y);
+    albedo *= 1.0 - 0.28 * wet;
+#endif
+
     vec3 color = albedo * (sunL * direct + amb + torch + minL);
+
+#if RAIN_EFFECTS == 1 && defined(TERRAIN) && !defined(DIM_END) && !defined(DIM_NETHER)
+    if (wet > 0.01) {
+        float F = 0.03 + 0.5 * pow(1.0 - saturate(dot(-normalize(viewPos), N)), 4.0);
+        color += ambS * F * wet;
+        /* pixelated splash rings where drops land, nearby only */
+        float fadeD = 1.0 - smoothstep(RIPPLE_DISTANCE * 0.5, RIPPLE_DISTANCE, length(viewPos));
+        if (fadeD > 0.0 && rainStrength > 0.01) {
+            vec2 p = (floor(((gbufferModelViewInverse * vec4(viewPos, 1.0)).xz + cameraPosition.xz) * 16.0) + 0.5) / 16.0 * 2.5;
+            vec2 c = floor(p);
+            float h = hash12(c);
+            float phase = fract(frameTimeCounter * 1.6 + h);
+            vec2 centre = 0.3 + 0.4 * hash22(c + 7.0);
+            float ring = 1.0 - smoothstep(0.04, 0.11, abs(length(p - c - centre) - phase * 0.3));
+            color += (ambS + vec3(0.08)) * ring * (1.0 - phase) * rainStrength * wet * fadeD * 0.9;
+        }
+    }
+#endif
 
 #if defined(TERRAIN) || defined(WATER)
     float em = 0.0;
@@ -114,6 +145,10 @@ void main() {
     else if (matId > MAT_EMIT_MID - 0.5 && matId < MAT_EMIT_MID + 0.5)
         em = 1.7 * smoothstep(0.30, 0.85, max(max(tex.r, tex.g), tex.b));
     else if (matId > MAT_PORTAL - 0.5 && matId < MAT_PORTAL + 0.5) em = 1.5;
+    if (em > 0.0) {
+        vec3 gp = (gbufferModelViewInverse * vec4(viewPos, 1.0)).xyz + cameraPosition;
+        em *= 0.88 + 0.12 * sin(frameTimeCounter * 2.4 + gp.x * 1.7 + gp.z * 1.3 + gp.y);
+    }
     color += albedo * em * EMISSIVE_STRENGTH;
 #endif
 

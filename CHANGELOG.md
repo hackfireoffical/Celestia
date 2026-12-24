@@ -14,6 +14,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - Color schemes, rainbow after rain, pixel shadows, torch flicker and pulsing glow blocks.
 - Advanced settings screen.
 
+### Added
+- Dynamic held light, sun and moon lens flare, "Max Verstappen" maximum-FPS profile.
+
 ### Fixed
 - Glass, water and rain now blend over the sky (no more dark glass or dark rain).
 

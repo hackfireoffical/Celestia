@@ -38,6 +38,8 @@ uniform float near;
 uniform float far;
 
 uniform int isEyeInWater;
+uniform int heldBlockLightValue;
+uniform int heldBlockLightValue2;
 uniform int worldTime;
 uniform int frameCounter;
 uniform ivec2 eyeBrightnessSmooth;

@@ -11,6 +11,7 @@
 #define BLOCKLIGHT_STRENGTH 1.0 //[0.5 0.75 1.0 1.5 2.0]
 #define MIN_LIGHT 0.03 //[0.0 0.015 0.03 0.05 0.08]
 #define EMISSIVE_STRENGTH 1.0 //[0.0 0.5 1.0 1.5 2.0]
+#define DYNAMIC_LIGHT 1 //[0 1]
 #define SHADOWS
 #define SHADOW_RES 1536 //[512 1024 1536 2048 3072 4096]
 #define SHADOW_DISTANCE 64.0 //[48.0 64.0 96.0 128.0 160.0]
@@ -47,6 +48,8 @@
 #define STORM_DARKNESS 1.0 //[0.5 0.75 1.0]
 #define FLICKER_STRENGTH 1.0 //[0.0 0.5 1.0 2.0]
 #define RAINBOW 1 //[0 1]
+#define LENS_FLARE 1 //[0 1]
+#define LENS_FLARE_STRENGTH 1.0 //[0.5 1.0 1.5]
 #define WATER_WAVES
 #define WATER_WAVE_STRENGTH 1.0 //[0.5 1.0 1.5 2.0]
 #define WATER_OPACITY 0.55 //[0.35 0.45 0.55 0.7 0.85]

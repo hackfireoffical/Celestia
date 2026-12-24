@@ -102,6 +102,11 @@ void main() {
     vec3 direct = saturate(nl) * mix(vec3(1.0), shadow, SHADOW_STRENGTH) * gate;
 
     vec3 amb = mix(ambG, ambS, Nw.y * 0.5 + 0.5) * (0.06 + 0.94 * sl * sl);
+#if DYNAMIC_LIGHT == 1
+    /* a held torch or lantern lights its surroundings, fading with distance */
+    float held = float(max(heldBlockLightValue, heldBlockLightValue2));
+    bl = max(bl, saturate((held - length(viewPos)) / 15.0));
+#endif
     float b = bl * bl * bl;
     vec3 torch = vec3(1.00, 0.55, 0.24) * (b * 1.9 + bl * 0.12) * BLOCKLIGHT_STRENGTH;
     vec3 minL = vec3(0.92, 0.96, 1.08) * MIN_LIGHT;

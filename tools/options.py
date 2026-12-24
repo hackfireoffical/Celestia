@@ -64,7 +64,7 @@ OPTIONS = [
     # ---- shadows
     ("SHADOWS", True, None, "Shadows",
      "Real-time sun and moon shadows. The biggest cost in the pack. Cost: high."),
-    ("SHADOW_RES", "1536", S("1024", "1536", "2048", "3072", "4096"), "Shadow Resolution",
+    ("SHADOW_RES", "1536", S("512", "1024", "1536", "2048", "3072", "4096"), "Shadow Resolution",
      "Sharpness of shadows. Higher uses more GPU and memory. Cost: medium to high."),
     ("SHADOW_DISTANCE", "64.0", S("48.0", "64.0", "96.0", "128.0", "160.0"), "Shadow Distance",
      "How far from you shadows are drawn, in blocks. Cost: low."),

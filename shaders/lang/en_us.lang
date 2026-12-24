@@ -14,6 +14,7 @@ screen.WATER=Water
 screen.FOLIAGE=Foliage
 screen.POST=Post-Processing & Colour
 screen.CAMERA=Camera
+screen.ADVANCED=Advanced
 screen.END=The End
 
 option.SUN_STRENGTH=Sun / Moon Light
@@ -54,6 +55,13 @@ option.SHADOW_SOFTNESS.comment=Width of the shadow edge. Needs Shadow Softness Q
 
 option.SHADOW_STRENGTH=Shadow Darkness
 option.SHADOW_STRENGTH.comment=How dark shadows are. Cost: none.
+
+option.PIXEL_SHADOWS=Pixel Shadows
+option.PIXEL_SHADOWS.comment=Snaps shadows to block pixels: 0 = smooth, 16 = matches vanilla textures. Cost: none.
+value.PIXEL_SHADOWS.0=Off
+value.PIXEL_SHADOWS.8=Chunky
+value.PIXEL_SHADOWS.16=Vanilla
+value.PIXEL_SHADOWS.32=Fine
 
 option.SKY_QUALITY=Sky Quality
 option.SKY_QUALITY.comment=Detail of the night sky, aurora and Milky Way: 0 = fast, 1 = balanced, 2 = best. Cost: low to medium.
@@ -107,6 +115,53 @@ value.GODRAYS.1=On
 
 option.GODRAY_STRENGTH=God Ray Strength
 option.GODRAY_STRENGTH.comment=Brightness of the light shafts. Cost: none.
+
+option.RAIN_EFFECTS=Rain Effects
+option.RAIN_EFFECTS.comment=Slanted denser rain, splash rings and wet ground. Cost: low to medium.
+value.RAIN_EFFECTS.0=Off
+value.RAIN_EFFECTS.1=On
+
+option.LIGHTNING_FLASH=Lightning Flashes
+option.LIGHTNING_FLASH.comment=Flashes during thunderstorms (Iris only). Turn off if flashing lights bother you. Cost: none.
+value.LIGHTNING_FLASH.0=Off
+value.LIGHTNING_FLASH.1=On
+
+option.COLOR_SCHEME=Color Scheme
+option.COLOR_SCHEME.comment=Overall look of the picture. Cost: none.
+value.COLOR_SCHEME.0=Natural
+value.COLOR_SCHEME.1=Celestia
+value.COLOR_SCHEME.2=Golden Hour
+value.COLOR_SCHEME.3=Frost
+value.COLOR_SCHEME.4=Pastel
+
+option.SCHEME_STRENGTH=Color Scheme Strength
+option.SCHEME_STRENGTH.comment=How strong the color scheme is. Cost: none.
+
+option.VIBRANCE=Vibrance
+option.VIBRANCE.comment=Lifts dull colors more than vivid ones. Cost: none.
+
+option.GODRAY_SAMPLES=God Ray Samples
+option.GODRAY_SAMPLES.comment=More samples give smoother rays. Cost: medium.
+
+option.SHADOW_BIAS=Shadow Bias
+option.SHADOW_BIAS.comment=Raise if surfaces show stripes. Cost: none.
+
+option.RAIN_SLANT=Rain Slant
+option.RAIN_SLANT.comment=How far wind tilts the rain. Cost: none.
+
+option.RIPPLE_DISTANCE=Splash Distance
+option.RIPPLE_DISTANCE.comment=How far splash rings are drawn. Cost: low.
+
+option.STORM_DARKNESS=Storm Cloud Darkness
+option.STORM_DARKNESS.comment=How much rain darkens the clouds. Cost: none.
+
+option.FLICKER_STRENGTH=Torch Flicker
+option.FLICKER_STRENGTH.comment=Amount of torch flicker. Cost: none.
+
+option.RAINBOW=Rainbow
+option.RAINBOW.comment=A rainbow opposite the sun after rain. Cost: low.
+value.RAINBOW.0=Off
+value.RAINBOW.1=On
 
 option.WATER_WAVES=Water Waves
 option.WATER_WAVES.comment=Moving ripples on the water surface. Cost: low.

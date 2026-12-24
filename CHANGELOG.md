@@ -6,6 +6,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ---
 
+## [Unreleased]
+
+### Added
+- Rain: slanted drops, splash rings, wet ground. Dark storm clouds and lightning flashes (Iris).
+- God rays on by default, now with moon rays.
+- Color schemes, rainbow after rain, pixel shadows, torch flicker and pulsing glow blocks.
+- Advanced settings screen.
+
+### Changed
+- Mobile defaults: shadow map 1536, distance 64, low sky quality, no block-entity shadows.
+
 ## [3.0.0] — 2026-12-06
 
 The "ultimate" rebuild: the same identity (boxy clouds, warm light, cool shade, mobile-friendly

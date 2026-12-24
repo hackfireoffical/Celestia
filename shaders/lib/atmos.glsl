@@ -24,6 +24,19 @@ vec3 sunColorAt(float sunH) {
 
 #include "/lib/nightsky.glsl"
 
+/* 0..1 lightning flash: random double pulses in a storm, or a live bolt */
+float lightningFlash() {
+#if LIGHTNING_FLASH == 1
+    float t = frameTimeCounter / 4.0;
+    float x = fract(t) * 4.0;
+    float on = step(0.55, hash11(floor(t) * 7.13 + 2.0));
+    float pulse = exp(-x * 9.0) + step(0.22, x) * exp(-(x - 0.22) * 7.0) * 0.7;
+    return saturate(max(on * pulse * thunderStrength, step(0.5, lightningBoltPosition.w) * 0.8));
+#else
+    return 0.0;
+#endif
+}
+
 /* ------------------------------------------------------------ light terms */
 /* Direct light and hemispherical sky ambient for lit geometry. Colours are linear
  * HDR; the final stage tone-maps them. */
@@ -51,8 +64,10 @@ void computeLights(vec3 sunD, vec3 moonD, out vec3 sunL, out vec3 ambSky, out ve
     top = mix(top, grey * 0.9, r * 0.7);
     bottom = mix(bottom, vec3(luma(bottom)), r * 0.7);
 
-    ambSky = top * AMBIENT_STRENGTH;
-    ambGround = bottom * AMBIENT_STRENGTH;
+    top *= 1.0 - 0.35 * thunderStrength;
+    float fl = lightningFlash();
+    ambSky = top * AMBIENT_STRENGTH + vec3(0.75, 0.82, 1.0) * fl * 1.4;
+    ambGround = bottom * AMBIENT_STRENGTH + vec3(0.75, 0.82, 1.0) * fl * 0.5;
 }
 
 /* ------------------------------------------------------------- sky colour */
@@ -92,6 +107,7 @@ vec3 skyBase(vec3 d, vec3 sunD) {
     c *= 1.0 - 0.55 * (1.0 - day) * smoothstep(0.0, 0.45, -d.y);
     float r = rainStrength;
     c = mix(c, vec3(luma(c) * 0.9 + 0.01) * vec3(0.85, 0.90, 1.00), r * 0.80);
+    c *= 1.0 - r * (0.35 + 0.25 * thunderStrength);
     return c;
 }
 
@@ -261,8 +277,12 @@ vec4 cloudLayer(vec3 d, vec3 sunD, vec3 moonD) {
     vec3 nightCol = mix(vec3(0.010, 0.014, 0.040), vec3(0.060, 0.085, 0.190), lit)
                   + vec3(0.20, 0.25, 0.48) * mg * 0.30;
     vec3 col = mix(nightCol * NIGHT_VISIBILITY, dayCol, day);
-    col = mix(col, vec3(luma(col)) * 0.7, rainStrength * 0.6);
-    return vec4(col, fade * mix(0.72, 0.85, day));
+    /* storm clouds: heavy slate grey, lit from inside by lightning */
+    vec3 storm = vec3(0.085, 0.100, 0.135) * (0.55 + 0.75 * lit) * mix(0.12, 1.0, day);
+    storm *= 1.0 - 0.45 * thunderStrength;
+    col = mix(col, storm, rainStrength * 0.92 * STORM_DARKNESS);
+    col += vec3(0.65, 0.72, 1.0) * lightningFlash() * (0.6 + lit);
+    return vec4(col, fade * mix(mix(0.72, 0.85, day), 0.96, rainStrength));
 }
 
 /* ------------------------------------------------------------ full sky pass */
@@ -299,6 +319,18 @@ vec3 renderSky(vec3 d, vec3 moonTex) {
     float mg = max(dot(d, moonD), 0.0);
     vec3 halo = vec3(0.25, 0.32, 0.65) * (pow(mg, 220.0) * 0.50 + pow(mg, 30.0) * 0.06);
     col += (moonTex * 2.4 * (0.35 + 0.65 * night) + halo * night) * MOON_BRIGHTNESS * open * rainDim;
+
+#if RAINBOW == 1
+    float bow = wetness * (1.0 - rainStrength) * smoothstep(0.05, 0.30, sunH) * smoothstep(0.0, 0.10, d.y);
+    if (bow > 0.01) {
+        float k = (dot(d, -sunD) - 0.719) / 0.045;   /* 0 = violet edge, 1 = red edge */
+        if (k > 0.0 && k < 1.0) {
+            float h = 1.0 - k;
+            vec3 rgb = saturate(vec3(abs(h * 4.5 - 3.0) - 1.0, 2.0 - abs(h * 4.5 - 2.0), 2.0 - abs(h * 4.5 - 4.0)));
+            col += rgb * sin(k * PI) * bow * 0.22;
+        }
+    }
+#endif
 
     col = mix(col, cl.rgb, cl.a);
     return col;

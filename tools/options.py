@@ -15,16 +15,19 @@ SCREENS = {
     "LIGHTING": ["SUN_STRENGTH", "AMBIENT_STRENGTH", "NIGHT_VISIBILITY", "BLOCKLIGHT_STRENGTH",
                  "MIN_LIGHT", "EMISSIVE_STRENGTH"],
     "SHADOWS": ["SHADOWS", "SHADOW_RES", "SHADOW_DISTANCE", "SHADOW_QUALITY", "SHADOW_SOFTNESS",
-                "SHADOW_STRENGTH"],
+                "SHADOW_STRENGTH", "PIXEL_SHADOWS"],
     "SKY": ["SKY_QUALITY", "STARS", "STAR_DENSITY", "STAR_BRIGHTNESS", "MILKY_WAY", "AURORA",
             "AURORA_STRENGTH", "SHOOTING_STARS", "SUN_SIZE", "MOON_BRIGHTNESS"],
     "CLOUDS": ["CLOUDS", "CLOUD_AMOUNT", "CLOUD_SPEED"],
-    "ATMOSPHERE": ["FOG_DENSITY", "GODRAYS", "GODRAY_STRENGTH"],
+    "ATMOSPHERE": ["FOG_DENSITY", "GODRAYS", "GODRAY_STRENGTH",
+                   "RAIN_EFFECTS", "LIGHTNING_FLASH"],
     "WATER": ["WATER_WAVES", "WATER_WAVE_STRENGTH", "WATER_OPACITY", "WATER_REFLECTION"],
     "FOLIAGE": ["WAVING", "WAVE_AMOUNT"],
-    "POST": ["BLOOM", "BLOOM_STRENGTH", "BLOOM_THRESHOLD", "EXPOSURE", "TONEMAP", "CONTRAST",
+    "POST": ["COLOR_SCHEME", "BLOOM", "BLOOM_STRENGTH", "BLOOM_THRESHOLD", "EXPOSURE", "TONEMAP", "CONTRAST",
              "SATURATION", "TEMPERATURE", "VIGNETTE"],
     "CAMERA": ["MOTION_BLUR", "MOTION_BLUR_STRENGTH"],
+    "ADVANCED": ["GODRAY_SAMPLES", "SHADOW_BIAS", "RAIN_SLANT", "RIPPLE_DISTANCE", "STORM_DARKNESS",
+                 "FLICKER_STRENGTH", "RAINBOW", "SCHEME_STRENGTH", "VIBRANCE"],
     "END": ["END_NEBULA", "END_SATURN", "END_BLACK_HOLE"],
 }
 
@@ -38,6 +41,7 @@ SCREEN_LABELS = {
     "FOLIAGE": "Foliage",
     "POST": "Post-Processing & Colour",
     "CAMERA": "Camera",
+    "ADVANCED": "Advanced",
     "END": "The End",
 }
 
@@ -60,9 +64,9 @@ OPTIONS = [
     # ---- shadows
     ("SHADOWS", True, None, "Shadows",
      "Real-time sun and moon shadows. The biggest cost in the pack. Cost: high."),
-    ("SHADOW_RES", "2048", S("1024", "1536", "2048", "3072", "4096"), "Shadow Resolution",
+    ("SHADOW_RES", "1536", S("1024", "1536", "2048", "3072", "4096"), "Shadow Resolution",
      "Sharpness of shadows. Higher uses more GPU and memory. Cost: medium to high."),
-    ("SHADOW_DISTANCE", "96.0", S("48.0", "64.0", "96.0", "128.0", "160.0"), "Shadow Distance",
+    ("SHADOW_DISTANCE", "64.0", S("48.0", "64.0", "96.0", "128.0", "160.0"), "Shadow Distance",
      "How far from you shadows are drawn, in blocks. Cost: low."),
     ("SHADOW_QUALITY", "1", S("0", "1", "2"), "Shadow Softness Quality",
      "Number of samples per shadow pixel: 0 = 1 hard tap, 1 = 4 taps, 2 = 8 taps. Cost: medium."),
@@ -70,8 +74,10 @@ OPTIONS = [
      "Width of the shadow edge. Needs Shadow Softness Quality 1 or higher. Cost: none."),
     ("SHADOW_STRENGTH", "0.9", S("0.5", "0.7", "0.9", "1.0"), "Shadow Darkness",
      "How dark shadows are. Cost: none."),
+    ("PIXEL_SHADOWS", "16", S("0", "8", "16", "32"), "Pixel Shadows",
+     "Snaps shadows to block pixels: 0 = smooth, 16 = matches vanilla textures. Cost: none."),
     # ---- sky
-    ("SKY_QUALITY", "1", S("0", "1", "2"), "Sky Quality",
+    ("SKY_QUALITY", "0", S("0", "1", "2"), "Sky Quality",
      "Detail of the night sky, aurora and Milky Way: 0 = fast, 1 = balanced, 2 = best. Cost: low to medium."),
     ("STARS", True, None, "Stars", "Twinkling coloured stars with soft glow. Cost: low."),
     ("STAR_DENSITY", "1.0", S("0.5", "0.75", "1.0", "1.5", "2.0"), "Star Density",
@@ -96,9 +102,33 @@ OPTIONS = [
     # ---- atmosphere
     ("FOG_DENSITY", "1.0", S("0.0", "0.5", "1.0", "1.5", "2.0"), "Fog Density",
      "Distance haze that blends terrain into the sky. 0 turns haze off (the distance edge fog stays). Cost: none."),
-    ("GODRAYS", "0", S("0", "1"), "God Rays", "Light shafts from the sun through gaps in terrain. Cost: medium."),
+    ("GODRAYS", "1", S("0", "1"), "God Rays", "Light shafts from the sun through gaps in terrain. Cost: medium."),
     ("GODRAY_STRENGTH", "1.0", S("0.5", "0.75", "1.0", "1.5", "2.0"), "God Ray Strength",
      "Brightness of the light shafts. Cost: none."),
+    ("RAIN_EFFECTS", "1", S("0", "1"), "Rain Effects",
+     "Slanted denser rain, splash rings and wet ground. Cost: low to medium."),
+    ("LIGHTNING_FLASH", "1", S("0", "1"), "Lightning Flashes",
+     "Flashes during thunderstorms (Iris only). Turn off if flashing lights bother you. Cost: none."),
+    ("COLOR_SCHEME", "1", S("0", "1", "2", "3", "4"), "Color Scheme",
+     "Overall look of the picture. Cost: none."),
+    ("SCHEME_STRENGTH", "1.0", S("0.5", "0.75", "1.0", "1.25", "1.5"), "Color Scheme Strength",
+     "How strong the color scheme is. Cost: none."),
+    ("VIBRANCE", "0.15", S("0.0", "0.15", "0.3", "0.45"), "Vibrance",
+     "Lifts dull colors more than vivid ones. Cost: none."),
+    ("GODRAY_SAMPLES", "6", S("4", "6", "8", "12", "16"), "God Ray Samples",
+     "More samples give smoother rays. Cost: medium."),
+    ("SHADOW_BIAS", "1.0", S("0.5", "1.0", "1.5", "2.0"), "Shadow Bias",
+     "Raise if surfaces show stripes. Cost: none."),
+    ("RAIN_SLANT", "1.0", S("0.0", "0.5", "1.0", "1.5", "2.0"), "Rain Slant",
+     "How far wind tilts the rain. Cost: none."),
+    ("RIPPLE_DISTANCE", "24.0", S("12.0", "24.0", "40.0"), "Splash Distance",
+     "How far splash rings are drawn. Cost: low."),
+    ("STORM_DARKNESS", "1.0", S("0.5", "0.75", "1.0"), "Storm Cloud Darkness",
+     "How much rain darkens the clouds. Cost: none."),
+    ("FLICKER_STRENGTH", "1.0", S("0.0", "0.5", "1.0", "2.0"), "Torch Flicker",
+     "Amount of torch flicker. Cost: none."),
+    ("RAINBOW", "1", S("0", "1"), "Rainbow",
+     "A rainbow opposite the sun after rain. Cost: low."),
     # ---- water
     ("WATER_WAVES", True, None, "Water Waves", "Moving ripples on the water surface. Cost: low."),
     ("WATER_WAVE_STRENGTH", "1.0", S("0.5", "1.0", "1.5", "2.0"), "Wave Strength",
@@ -142,6 +172,11 @@ OPTIONS = [
 ]
 
 VALUE_LABELS = {
+    "PIXEL_SHADOWS": {"0": "Off", "8": "Chunky", "16": "Vanilla", "32": "Fine"},
+    "RAIN_EFFECTS": {"0": "Off", "1": "On"},
+    "LIGHTNING_FLASH": {"0": "Off", "1": "On"},
+    "COLOR_SCHEME": {"0": "Natural", "1": "Celestia", "2": "Golden Hour", "3": "Frost", "4": "Pastel"},
+    "RAINBOW": {"0": "Off", "1": "On"},
     "TONEMAP": {"0": "Soft Filmic", "1": "ACES", "2": "Reinhard"},
     "SHADOW_QUALITY": {"0": "Fast (1 tap)", "1": "Soft (4 taps)", "2": "Smooth (8 taps)"},
     "SKY_QUALITY": {"0": "Low", "1": "Medium", "2": "High"},
@@ -153,8 +188,8 @@ VALUE_LABELS = {
 PROFILE_LABELS = {"LOW": "Low (fastest)", "MEDIUM": "Medium (recommended)", "HIGH": "High"}
 
 PROFILES = {
-    "LOW": "SHADOW_RES=1024 SHADOW_DISTANCE=64.0 SHADOW_QUALITY=0 SKY_QUALITY=0 BLOOM_STRENGTH=0.35 "
-           "GODRAYS=0 MOTION_BLUR=0",
-    "MEDIUM": "SHADOW_RES=2048 SHADOW_DISTANCE=96.0 SHADOW_QUALITY=1 SKY_QUALITY=1 GODRAYS=0 MOTION_BLUR=0",
-    "HIGH": "SHADOW_RES=3072 SHADOW_DISTANCE=128.0 SHADOW_QUALITY=2 SKY_QUALITY=2 GODRAYS=1 MOTION_BLUR=0",
+    "LOW": "SHADOW_RES=1024 SHADOW_DISTANCE=48.0 SHADOW_QUALITY=0 SKY_QUALITY=0 BLOOM_STRENGTH=0.35 "
+           "GODRAYS=0 GODRAY_SAMPLES=4 MOTION_BLUR=0",
+    "MEDIUM": "SHADOW_RES=1536 SHADOW_DISTANCE=64.0 SHADOW_QUALITY=1 SKY_QUALITY=0 GODRAYS=1 GODRAY_SAMPLES=6 MOTION_BLUR=0",
+    "HIGH": "SHADOW_RES=3072 SHADOW_DISTANCE=128.0 SHADOW_QUALITY=2 SKY_QUALITY=2 GODRAYS=1 GODRAY_SAMPLES=12 MOTION_BLUR=0",
 }

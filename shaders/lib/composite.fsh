@@ -67,20 +67,22 @@ void main() {
 
 #if GODRAYS == 1 && !defined(DIM_END) && !defined(DIM_NETHER)
     if (isEyeInWater == 0) {
-        float vis = smoothstep(0.0, 0.15, sunD.y) * (1.0 - rainStrength);
-        vec4 sc = gbufferProjection * vec4(sunPosition, 1.0);
+        bool moonUp = sunD.y < -0.05;
+        float vis = smoothstep(0.0, 0.15, moonUp ? moonDirW().y : sunD.y) * (1.0 - rainStrength);
+        vec4 sc = gbufferProjection * vec4(moonUp ? moonPosition : sunPosition, 1.0);
         if (sc.w > 0.0 && vis > 0.0) {
             vec2 suv = sc.xy / sc.w * 0.5 + 0.5;
-            vec2 delta = (suv - texcoord) / 8.0;
+            vec2 delta = (suv - texcoord) / float(GODRAY_SAMPLES);
             vec2 p = texcoord + delta * ign(gl_FragCoord.xy);
             float acc = 0.0;
-            for (int i = 0; i < 8; i++) {
+            for (int i = 0; i < GODRAY_SAMPLES; i++) {
                 p += delta;
                 acc += step(0.9999, texture2D(depthtex0, clamp(p, vec2(0.001), vec2(0.999))).r);
             }
-            acc /= 8.0;
+            acc /= float(GODRAY_SAMPLES);
             float fall = sq(saturate(1.0 - length((suv - texcoord) * vec2(aspectRatio, 1.0)) * 0.6));
-            color += sunColorAt(sunD.y) * acc * fall * vis * 0.35 * GODRAY_STRENGTH;
+            vec3 rayCol = moonUp ? vec3(0.20, 0.28, 0.60) : sunColorAt(sunD.y);
+            color += rayCol * acc * fall * vis * 0.35 * GODRAY_STRENGTH;
         }
     }
 #endif

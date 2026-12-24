@@ -37,7 +37,7 @@ rain.depth=true
 beacon.beam.depth=true
 frustum.culling=true
 shadowEntities=true
-shadowBlockEntities=true
+shadowBlockEntities=false
 
 """
 

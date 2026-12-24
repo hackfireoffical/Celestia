@@ -18,7 +18,16 @@ void main() {
     texcoord = (gl_TextureMatrix[0] * gl_MultiTexCoord0).xy;
     lmcoord = (gl_TextureMatrix[1] * gl_MultiTexCoord1).xy;
     glcolor = gl_Color;
+#if defined(WEATHER) && RAIN_EFFECTS == 1
+    /* slanted, gusting rain */
+    vec4 vp = gl_ModelViewMatrix * gl_Vertex;
+    vec3 rp = (gbufferModelViewInverse * vp).xyz;
+    float gust = 0.7 + 0.3 * sin(frameTimeCounter * 0.9 + (rp.x + cameraPosition.x) * 0.15);
+    rp.xz += vec2(0.16, 0.06) * rp.y * gust * RAIN_SLANT * (1.0 + 0.8 * thunderStrength);
+    gl_Position = gl_ProjectionMatrix * (gbufferModelView * vec4(rp, 1.0));
+#else
     gl_Position = ftransform();
+#endif
     vec3 groundUnused;
     computeLights(sunDirW(), moonDirW(), sunLight, ambSky, groundUnused);
 }

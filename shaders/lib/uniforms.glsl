@@ -30,6 +30,8 @@ uniform float aspectRatio;
 uniform float frameTimeCounter;
 uniform float rainStrength;
 uniform float wetness;
+uniform float thunderStrength;       /* Iris only, stays 0 elsewhere */
+uniform vec4 lightningBoltPosition;  /* Iris only */
 uniform float fogStart;
 uniform float fogEnd;
 uniform float near;

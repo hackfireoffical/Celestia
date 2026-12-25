@@ -14,6 +14,12 @@
 
 uniform sampler2D colortex0;
 uniform sampler2D depthtex0;
+#if defined(VOXY) && !defined(DIM_END) && !defined(DIM_NETHER)
+#define LOD_FOG
+uniform sampler2D vxDepthTexOpaque;
+uniform sampler2D vxDepthTexTrans;
+uniform mat4 vxProjInv;
+#endif
 
 varying vec2 texcoord;
 
@@ -21,9 +27,17 @@ void main() {
     vec3 color = texture2D(colortex0, texcoord).rgb;
     float depth = texture2D(depthtex0, texcoord).r;
     vec3 vp = viewPosFromDepth(texcoord, depth);
+    bool isSky = depth >= 1.0;
+#ifdef LOD_FOG
+    float lodDepth = min(texture2D(vxDepthTexOpaque, texcoord).r, texture2D(vxDepthTexTrans, texcoord).r);
+    if (isSky && lodDepth < 1.0) {
+        vec4 lv = vxProjInv * vec4(vec3(texcoord, lodDepth) * 2.0 - 1.0, 1.0);
+        vp = lv.xyz / lv.w;
+        isSky = false;
+    }
+#endif
     float dist = max(length(vp), 0.001);
     vec3 dirW = mat3(gbufferModelViewInverse) * (vp / dist);
-    bool isSky = depth >= 1.0;
 
     float skyLight = saturate(float(eyeBrightnessSmooth.y) / 200.0);
 
@@ -36,14 +50,22 @@ void main() {
 #else
     vec3 sunD = sunDirW();
     vec3 fogCol = skyFog(dirW, sunD) * (0.04 + 0.96 * skyLight);
+  #ifdef LOD_FOG
+    float haze = 1.0 - exp(-dist * 0.0008 * FOG_DENSITY);
+  #else
     float haze = 1.0 - exp(-dist * 0.0030 * FOG_DENSITY);
+  #endif
     haze = mix(haze, 1.0 - exp(-dist * 0.012), rainStrength * 0.8);
 #endif
 
     if (!isSky) {
         if (isEyeInWater == 0) {
+#ifdef LOD_FOG
+            float border = 0.0;    /* terrain continues past the render distance */
+#else
             float fe = (fogEnd > 8.0) ? fogEnd : far * 0.5;
             float border = smoothstep(fe * 0.70, fe * 0.98, dist);
+#endif
             float f = 1.0 - (1.0 - haze) * (1.0 - border);
             color = mix(color, fogCol, f);
         }

@@ -12,13 +12,23 @@
 
 uniform sampler2D colortex0;
 uniform sampler2D depthtex0;
+#ifdef VOXY
+uniform sampler2D vxDepthTexOpaque;
+uniform sampler2D vxDepthTexTrans;
+#endif
 
 varying vec2 texcoord;
 
 void main() {
     vec3 color = texture2D(colortex0, texcoord).rgb;
     float depth = texture2D(depthtex0, texcoord).r;
-    if (depth >= 1.0) {
+    bool empty = depth >= 1.0;
+#ifdef VOXY
+    /* LOD terrain is not sky */
+    empty = empty && texture2D(vxDepthTexOpaque, texcoord).r >= 1.0
+                  && texture2D(vxDepthTexTrans, texcoord).r >= 1.0;
+#endif
+    if (empty) {
         vec3 dirW = mat3(gbufferModelViewInverse) * normalize(viewPosFromDepth(texcoord, depth));
 #if defined(DIM_END)
         color = renderSkyEnd(dirW);

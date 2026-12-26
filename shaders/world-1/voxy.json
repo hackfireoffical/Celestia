@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "uniforms": ["gbufferModelViewInverse", "sunPosition", "moonPosition", "rainStrength", "thunderStrength"],
+  "samplers": {},
+  "opaqueDrawBuffers": [0],
+  "translucentDrawBuffers": [0],
+  "blending": { "-1": "SRC_ALPHA ONE_MINUS_SRC_ALPHA ONE ONE_MINUS_SRC_ALPHA" },
+  "excludeLodsFromVanillaDepth": true
+}

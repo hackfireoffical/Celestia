@@ -1,0 +1,35 @@
+name: Build SGVK shader pack
+
+on:
+  push:
+    branches: [sgvk-support]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check Voxy files
+        run: |
+          for dir in shaders shaders/world-1 shaders/world1; do
+            for f in voxy.json voxy_opaque.glsl voxy_translucent.glsl; do
+              test -f "$dir/$f" || { echo "Missing $dir/$f"; exit 1; }
+            done
+            python3 -m json.tool "$dir/voxy.json" > /dev/null
+          done
+
+      - name: Stage pack
+        run: |
+          mkdir dist
+          cp -r shaders dist/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Celestia-sgvk
+          path: dist
+          if-no-files-found: error

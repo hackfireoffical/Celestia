@@ -136,7 +136,11 @@ void main() {
     albedo *= 1.0 - 0.28 * wet;
 #endif
 
-    vec3 color = albedo * (sunL * direct + amb + torch + minL);
+    vec3 light = sunL * direct + amb + torch + minL;
+#if FULLBRIGHT == 1
+    light = max(light, vec3(1.0));
+#endif
+    vec3 color = albedo * light;
 
 #if RAIN_EFFECTS == 1 && defined(TERRAIN) && !defined(DIM_END) && !defined(DIM_NETHER)
     if (wet > 0.01) {

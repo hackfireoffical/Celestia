@@ -25,6 +25,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ## [Unreleased]
 
 ### Added
+- Fullbright toggle in the Lighting menu (off by default).
 - Rain: slanted drops, splash rings, wet ground. Dark storm clouds and lightning flashes (Iris).
 - God rays on by default, now with moon rays.
 - Color schemes, rainbow after rain, pixel shadows, torch flicker and pulsing glow blocks.

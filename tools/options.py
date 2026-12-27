@@ -13,7 +13,7 @@ Note: options that are OFF by default are value options (0/1), not commented-out
 
 SCREENS = {
     "LIGHTING": ["SUN_STRENGTH", "AMBIENT_STRENGTH", "NIGHT_VISIBILITY", "BLOCKLIGHT_STRENGTH",
-                 "MIN_LIGHT", "EMISSIVE_STRENGTH", "DYNAMIC_LIGHT"],
+                 "MIN_LIGHT", "FULLBRIGHT", "EMISSIVE_STRENGTH", "DYNAMIC_LIGHT"],
     "SHADOWS": ["SHADOWS", "SHADOW_RES", "SHADOW_DISTANCE", "SHADOW_QUALITY", "SHADOW_SOFTNESS",
                 "SHADOW_STRENGTH", "PIXEL_SHADOWS", "COLORED_SHADOWS"],
     "SKY": ["SKY_QUALITY", "STARS", "STAR_DENSITY", "STAR_BRIGHTNESS", "MILKY_WAY", "AURORA",
@@ -65,6 +65,8 @@ OPTIONS = [
      "Strength of warm light from torches, lava and other light blocks. Cost: none."),
     ("MIN_LIGHT", "0.03", S("0.0", "0.015", "0.03", "0.05", "0.08"), "Minimum Light",
      "Lowest light level everywhere, so caves never turn pitch black. Cost: none."),
+    ("FULLBRIGHT", "0", S("0", "1"), "Fullbright",
+     "Lights up caves, nights and interiors so everything is clearly visible. Cost: none."),
     ("EMISSIVE_STRENGTH", "1.0", S("0.0", "0.5", "1.0", "1.5", "2.0"), "Glow Strength",
      "How strongly glowing blocks (lava, glowstone, lanterns, fire) shine and bloom. Cost: none."),
     ("DYNAMIC_LIGHT", "1", S("0", "1"), "Dynamic Held Light",
@@ -201,6 +203,7 @@ OPTIONS = [
 ]
 
 VALUE_LABELS = {
+    "FULLBRIGHT": {"0": "Off", "1": "On"},
     "PIXEL_SHADOWS": {"0": "Off", "8": "Chunky", "16": "Vanilla", "32": "Fine"},
     "RAIN_EFFECTS": {"0": "Off", "1": "On"},
     "LIGHTNING_FLASH": {"0": "Off", "1": "On"},

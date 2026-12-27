@@ -37,6 +37,11 @@ option.BLOCKLIGHT_STRENGTH.comment=Strength of warm light from torches, lava and
 option.MIN_LIGHT=§eMinimum Light
 option.MIN_LIGHT.comment=Lowest light level everywhere, so caves never turn pitch black. Cost: none.
 
+option.FULLBRIGHT=§eFullbright
+option.FULLBRIGHT.comment=Lights up caves, nights and interiors so everything is clearly visible. Cost: none.
+value.FULLBRIGHT.0=Off
+value.FULLBRIGHT.1=On
+
 option.EMISSIVE_STRENGTH=§eGlow Strength
 option.EMISSIVE_STRENGTH.comment=How strongly glowing blocks (lava, glowstone, lanterns, fire) shine and bloom. Cost: none.
 

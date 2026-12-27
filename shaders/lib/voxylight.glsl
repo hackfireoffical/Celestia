@@ -61,7 +61,11 @@ vec4 celestiaLod(VoxyFragmentParameters p, out bool isWater) {
     vec3 torch = vec3(1.00, 0.55, 0.24) * (bl * bl * bl * 1.9 + bl * 0.12) * BLOCKLIGHT_STRENGTH;
     vec3 minL = vec3(0.92, 0.96, 1.08) * MIN_LIGHT;
 
-    vec3 color = albedo * (sunL * direct + amb + torch + minL);
+    vec3 light = sunL * direct + amb + torch + minL;
+#if FULLBRIGHT == 1
+    light = max(light, vec3(1.0));
+#endif
+    vec3 color = albedo * light;
 
     float em = 0.0;
     if (abs(id - MAT_EMIT_HI) < 0.5) em = 2.6;

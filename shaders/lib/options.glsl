@@ -10,6 +10,7 @@
 #define NIGHT_VISIBILITY 1.0 //[0.5 0.75 1.0 1.5 2.0]
 #define BLOCKLIGHT_STRENGTH 1.0 //[0.5 0.75 1.0 1.5 2.0]
 #define MIN_LIGHT 0.03 //[0.0 0.015 0.03 0.05 0.08]
+#define FULLBRIGHT 0 //[0 1]
 #define EMISSIVE_STRENGTH 1.0 //[0.0 0.5 1.0 1.5 2.0]
 #define DYNAMIC_LIGHT 1 //[0 1]
 #define SHADOWS

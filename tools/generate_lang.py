@@ -99,10 +99,11 @@ def lang() -> str:
         out.append(f"profile.{p}={label}")
     out.append("")
     for s, label in O.SCREEN_LABELS.items():
-        out.append(f"screen.{s}={label}")
+        out.append(f"screen.{s}=\u00a7{O.SCREEN_COLORS[s]}\u00a7l{label}")
     out.append("")
     for name, _d, values, label, comment in O.OPTIONS:
-        out.append(f"option.{name}={label}")
+        color = next(O.SCREEN_COLORS[s] for s, n in O.SCREENS.items() if name in n)
+        out.append(f"option.{name}=\u00a7{color}{label}")
         out.append(f"option.{name}.comment={comment}")
         for v, vl in O.VALUE_LABELS.get(name, {}).items():
             out.append(f"value.{name}.{v}={vl}")

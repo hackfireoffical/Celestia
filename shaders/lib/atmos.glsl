@@ -75,8 +75,8 @@ vec3 skyDayColor(vec3 d, vec3 sunD) {
     float up = saturate(d.y);
     float tw = twilightFactor(sunD.y);
 
-    vec3 zenith  = mix(vec3(0.09, 0.27, 0.86), vec3(0.20, 0.18, 0.52), tw * 0.7);
-    vec3 horizon = mix(vec3(0.50, 0.70, 0.98), vec3(0.95, 0.58, 0.44), tw);
+    vec3 zenith  = mix(vec3(0.07, 0.24, 0.74), vec3(0.16, 0.14, 0.46), tw * 0.7);
+    vec3 horizon = mix(vec3(0.48, 0.73, 0.92), vec3(0.98, 0.52, 0.36), tw);
     vec3 c = mix(zenith, horizon, pow(1.0 - up, 3.5));
     c = mix(c, horizon * 0.55, saturate(-d.y * 2.0));
 
@@ -223,8 +223,8 @@ vec3 shootingStars(vec3 d) {
 /* ----------------------------------------------------------------- clouds */
 /* Blocky 3D clouds: a thin slab of 12-block cells walked with a grid DDA, so
  * each cloud has a flat bottom and shaded sides. rgb = colour, a = coverage. */
-float cloudCell(vec2 c, float thr) {
-    float n = vnoise2(c * 0.11) * 0.70 + vnoise2(c * 0.31 + vec2(17.0, 9.0)) * 0.30;
+float cloudCell(vec2 c, float thr, float small) {
+    float n = mix(vnoise2(c * 0.11), vnoise2(c * 0.37 + vec2(5.0, 31.0)), small) * 0.70 + vnoise2(c * 0.31 + vec2(17.0, 9.0)) * 0.30;
     return step(thr, n);
 }
 
@@ -246,13 +246,22 @@ vec4 cloudLayer(vec3 d, vec3 sunD, vec3 moonD) {
     vec2 tDelta = abs(1.0 / dir);
     vec2 tMax = (cell + max(stp, 0.0) - o) / dir;
     float len = THICK / d.y;
-    float thr = 0.80 - CLOUD_AMOUNT * 0.42 - rainStrength * 0.16;
+    float thr = 0.80 - CLOUD_AMOUNT * 0.42;
+    float merge = 0.0;      /* rain: everything closes into one deck */
+    float broken = 0.0;     /* after rain: the deck splits into small pieces */
+#if CLOUD_MERGE == 1
+    merge = smoothstep(0.05, 0.95, rainStrength);
+    broken = saturate((wetness - rainStrength) * 1.4);
+    thr = mix(thr + 0.03 * broken, -0.05, merge);
+#else
+    thr -= rainStrength * 0.16;
+#endif
 
     float hit = -1.0;
     float t = 0.0;
     vec3 n = vec3(0.0, -1.0, 0.0);
     for (int i = 0; i < 12; i++) {
-        if (cloudCell(cell, thr) > 0.5) { hit = t; break; }
+        if (cloudCell(cell, thr, broken) > 0.5) { hit = t; break; }
         if (tMax.x < tMax.y) {
             t = tMax.x; tMax.x += tDelta.x; cell.x += stp.x; n = vec3(-stp.x, 0.0, 0.0);
         } else {
@@ -262,12 +271,17 @@ vec4 cloudLayer(vec3 d, vec3 sunD, vec3 moonD) {
     }
     if (hit < 0.0) return vec4(0.0);
 
+    vec2 hp = o + dir * hit + vec2(frameTimeCounter * 0.05, -frameTimeCounter * 0.03);
+    float churn = vnoise2(hp * 0.45) * 0.6 + vnoise2(hp * 1.3 - frameTimeCounter * 0.07) * 0.4;
+
     float sunH = sunD.y;
     float day = dayFactor(sunH);
     vec3 lightD = mix(moonD, sunD, smoothstep(-0.05, 0.10, sunH));
     float side = saturate(dot(n, lightD) * 0.5 + 0.5);
     /* bottoms are the soft base tone, sides catch the sun or moon */
     float lit = (n.y < -0.5) ? 0.35 + 0.25 * saturate(hit / len) : 0.45 + 0.55 * side;
+
+    lit *= mix(0.92 + 0.16 * churn, 0.45 + 1.10 * churn, merge);
 
     float tw = twilightFactor(sunH);
     vec3 sunC = sunColorAt(sunH);
@@ -313,11 +327,19 @@ vec3 renderSky(vec3 d, vec3 moonTex) {
     float sr = 0.032 * SUN_SIZE;
     float disc = 1.0 - smoothstep(sr * 0.85, sr, ang);
     float sunGlow = exp(-ang * 22.0 / SUN_SIZE) * 0.22;
+    if (cs > 0.96) {
+        vec3 sx = normalize(cross(sunD, vec3(0.0, 0.0, 1.0)));
+        vec2 q = vec2(dot(d, sx), dot(d, cross(sunD, sx)));
+        float a = atan(q.y, q.x + 1.0e-6);
+        float rays = 0.5 + 0.25 * sin(a * 11.0 + frameTimeCounter * 0.35) + 0.25 * sin(a * 7.0 - frameTimeCounter * 0.22);
+        sunGlow += rays * exp(-ang * 30.0 / SUN_SIZE) * 0.16;
+    }
     col += sunColorAt(sunH) * (disc * 4.0 + sunGlow) * open * horizonFade * (1.0 - rainStrength * 0.8);
 
     /* vanilla moon quad (phases, pixel look) plus a soft halo */
     float mg = max(dot(d, moonD), 0.0);
     vec3 halo = vec3(0.25, 0.32, 0.65) * (pow(mg, 220.0) * 0.20 + pow(mg, 30.0) * 0.025);
+    halo *= 0.90 + 0.10 * sin(frameTimeCounter * 0.7);
     col += (moonTex * 1.1 * (0.35 + 0.65 * night) + halo * night) * MOON_BRIGHTNESS * open * rainDim;
 
 #if RAINBOW == 1
@@ -342,7 +364,11 @@ vec3 skyReflection(vec3 d) {
     vec3 moonD = moonDirW();
     float night = nightFactor(sunD.y);
     vec3 col = skyBase(d, sunD);
-    if (night > 0.003) col += cmNightExtras(d, sunD, moonD) * (night * 0.8 * (1.0 - rainStrength));
+    if (night > 0.003) {
+        cmCheap = 1.0;
+        col += cmNightExtras(d, sunD, moonD) * (night * 0.8 * (1.0 - rainStrength));
+        cmCheap = 0.0;
+    }
     float cs = max(dot(d, sunD), 0.0);
     col += sunColorAt(sunD.y) * (pow(cs, 600.0) * 12.0 + pow(cs, 24.0) * 0.25) * (1.0 - rainStrength);
     float mg = max(dot(d, moonD), 0.0);

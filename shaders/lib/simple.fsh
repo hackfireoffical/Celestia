@@ -26,16 +26,18 @@ void main() {
     c *= texture2D(gtexture, texcoord);
 #endif
 #if defined(WEATHER) && RAIN_EFFECTS == 1
-    /* rain is blue, snow is white: only rain gets the extra drops */
+    /* rain is blue, snow is white: rain is redrawn as individual falling drops */
     vec4 base = texture2D(gtexture, texcoord);
     if (base.b - base.r > 0.08 || base.a < 0.05) {
-        vec4 extra = texture2D(gtexture, texcoord * vec2(1.0, 1.7) + vec2(0.43, 0.27)) * glcolor;
-        if (extra.b - extra.r > 0.05) {
-            float a = max(c.a, extra.a * 0.7);
-            c = vec4(mix(c.rgb, extra.rgb, step(c.a, 0.05)), a);
-        }
-        c.rgb = mix(c.rgb, vec3(0.72, 0.80, 0.92), 0.45);
-        c.a *= 0.75;
+        float across = texcoord.x * 7.0;
+        float lane = floor(across);
+        float h = hash11(lane * 7.31 + 2.0);
+        float y = fract(texcoord.y * (1.6 + h) + h * 13.0 + frameTimeCounter * h * 0.6);
+        float x = fract(across) - 0.3 - 0.4 * hash11(lane + 19.0);
+        float tail = smoothstep(0.30, 0.70, y) * (1.0 - smoothstep(0.70, 0.74, y));
+        float bead = 1.0 - smoothstep(0.4, 1.0, length(vec2(x * 9.0, (y - 0.71) * 28.0)));
+        float streak = smoothstep(0.07, 0.0, abs(x)) * tail * 0.7;
+        c = vec4(mix(vec3(0.62, 0.72, 0.90), vec3(0.92, 0.96, 1.0), bead), max(streak, bead) * glcolor.a);
     }
 #endif
 #ifdef ALPHA_TEST

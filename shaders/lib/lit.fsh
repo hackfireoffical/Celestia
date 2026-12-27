@@ -12,8 +12,15 @@
 #define SHADOW_SAMPLING
 #include "/lib/shadow.glsl"
 #include "/lib/atmos.glsl"
+#include "/lib/portal.glsl"
+#if defined(WATER) && WATER_REFLECTION == 2
+#include "/lib/water.glsl"
+#endif
 
 uniform sampler2D gtexture;
+#ifdef BLOCK_ENTITY
+uniform int blockEntityId;
+#endif
 #ifdef ENTITY
 uniform vec4 entityColor;
 #endif
@@ -30,15 +37,25 @@ varying vec3 ambGround;
 
 #ifdef WATER
 float waveH(vec2 p, float t) {
-    return vnoise2(p * 0.9 + vec2(t * 0.35, t * 0.20)) * 0.60
-         + vnoise2(p * 2.3 - vec2(t * 0.50, -t * 0.30)) * 0.30
-         + vnoise2(p * 5.1 + vec2(-t * 0.70, t * 0.90)) * 0.10;
+    vec2 w = p + 0.6 * vec2(vnoise2(p * 0.23 + t * 0.11), vnoise2(p * 0.23 - t * 0.09 + 7.0));
+    return vnoise2(w * 0.55 + vec2(t * 0.30, t * 0.17)) * 0.62
+         + vnoise2(w * 1.35 - vec2(t * 0.42, -t * 0.27)) * 0.28
+         + vnoise2(w * 3.60 + vec2(-t * 0.65, t * 0.80)) * 0.07;
 }
 #endif
 
 void main() {
     vec4 tex = texture2D(gtexture, texcoord);
     vec4 col = tex * glcolor;
+#if PORTAL_3D == 1 && defined(BLOCK_ENTITY)
+    /* end portal and gateway are block entities */
+    if (blockEntityId == 10012) {
+        vec3 pr = (gbufferModelViewInverse * vec4(viewPos, 1.0)).xyz;
+        vec3 pn = mat3(gbufferModelViewInverse) * normalize(normalV);
+        gl_FragData[0] = vec4(portal3D(pr, pn, true), 1.0);
+        return;
+    }
+#endif
 #ifdef TRANSLUCENT
     if (col.a < 0.01) discard;
 #else
@@ -84,7 +101,7 @@ void main() {
             float h0 = waveH(wp.xz, t);
             float hx = waveH(wp.xz + vec2(e, 0.0), t);
             float hz = waveH(wp.xz + vec2(0.0, e), t);
-            float s = 0.30 * WATER_WAVE_STRENGTH;
+            float s = 0.42 * WATER_WAVE_STRENGTH / (1.0 + length(viewPos) * 0.025);
             Nw = normalize(vec3(-(hx - h0) / e * s, 1.0, -(hz - h0) / e * s));
             N = normalize(mat3(gbufferModelView) * Nw);
         }
@@ -139,6 +156,22 @@ void main() {
     }
 #endif
 
+#if RAIN_EFFECTS == 1 && defined(TERRAIN) && !defined(DIM_END) && !defined(DIM_NETHER)
+    /* drops running down wet walls */
+    float wall = wetness * smoothstep(0.85, 0.97, sl) * (1.0 - smoothstep(0.2, 0.5, abs(Nw.y)));
+    float dripFade = 1.0 - smoothstep(12.0, 24.0, length(viewPos));
+    if (wall * dripFade > 0.01) {
+        vec3 rw = (gbufferModelViewInverse * vec4(viewPos, 1.0)).xyz + mod(cameraPosition, 256.0);
+        float across = (abs(Nw.x) > 0.5 ? rw.z : rw.x) * 9.0;
+        float lane = floor(across);
+        float h = hash11(lane * 3.7 + 1.0);
+        float y = fract(rw.y * (0.55 + 0.4 * h) + frameTimeCounter * (0.25 + 0.55 * h) + h * 9.0);
+        float thin = smoothstep(0.22, 0.04, abs(fract(across) - 0.5 - 0.12 * sin(rw.y * 7.0 + h * 20.0)));
+        float drop = thin * (smoothstep(0.0, 0.05, y) * (1.0 - smoothstep(0.05, 0.12, y)) + 0.25 * smoothstep(0.55, 0.05, y));
+        color += (ambS + vec3(0.06)) * drop * wall * dripFade * step(0.45, h) * 0.9;
+    }
+#endif
+
 #if defined(TERRAIN) || defined(WATER)
     float em = 0.0;
     if (matId > MAT_EMIT_HI - 0.5 && matId < MAT_EMIT_HI + 0.5) em = 2.6;
@@ -167,8 +200,37 @@ void main() {
         Rw.y = abs(Rw.y);
         refl = skyReflection(normalize(Rw)) * (0.25 + 0.75 * sl);
   #endif
+  #if WATER_REFLECTION == 2
+        if (isEyeInWater == 0) {
+            vec3 flatN = normalize(mat3(gbufferModelView) * (mat3(gbufferModelViewInverse) * normalize(normalV)));
+            vec3 R = reflect(V, N);
+            /* indoors there is no sky to fall back on */
+            vec3 fallback = mix((ambS + ambG) * 0.10, refl, smoothstep(0.55, 0.95, sl));
+            vec4 hit = traceReflection(viewPos, R, ign(gl_FragCoord.xy));
+            refl = mix(fallback, hit.rgb, hit.a);
+            F = 0.05 + 0.95 * pow(1.0 - cosT, 4.0);
+            vec3 deep = vec3(0.004, 0.035, 0.050) * (0.25 + luma(ambS + torch));
+            color = mix(refractScene(viewPos, N - flatN, deep), refl, F) + max(color - albedo * (sunL * direct + amb + torch + minL), vec3(0.0));
+            alpha = 1.0;
+        } else {
+            color = mix(color, refl, F);
+            alpha = mix(WATER_OPACITY, 1.0, F);
+        }
+  #else
         color = mix(color, refl, F);
         alpha = mix(WATER_OPACITY, 1.0, F);
+  #endif
+        /* sun and torch glints on the wave crests */
+        vec3 H = normalize(L - V);
+        color += sunL * direct * pow(saturate(dot(N, H)), 220.0) * 3.0;
+    }
+#endif
+
+#if PORTAL_3D == 1 && defined(WATER)
+    if (matId > MAT_PORTAL - 0.5 && matId < MAT_PORTAL + 0.5) {
+        vec3 pr = (gbufferModelViewInverse * vec4(viewPos, 1.0)).xyz;
+        color = portal3D(pr, Nw, false) * EMISSIVE_STRENGTH;
+        alpha = 0.90;
     }
 #endif
 

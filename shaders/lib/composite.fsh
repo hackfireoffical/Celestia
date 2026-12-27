@@ -37,6 +37,13 @@ void main() {
 #endif
     float dist = max(length(vp), 0.001);
     vec3 dirW = mat3(gbufferModelViewInverse) * (vp / dist);
+#if defined(DIM_NETHER) && NETHER_HEAT == 1
+    /* rising hot air bends what is further away */
+    float hot = smoothstep(6.0, 40.0, dist) * step(0.56, depth) * 0.0045;
+    vec2 wob = vec2(vnoise2(texcoord * vec2(18.0, 11.0) - vec2(0.0, frameTimeCounter * 2.2)),
+                    vnoise2(texcoord * vec2(13.0, 17.0) - vec2(4.0, frameTimeCounter * 1.7))) - 0.5;
+    color = texture2D(colortex0, clamp(texcoord + wob * hot, vec2(0.001), vec2(0.999))).rgb;
+#endif
 
     float skyLight = saturate(float(eyeBrightnessSmooth.y) / 200.0);
 
@@ -77,6 +84,30 @@ void main() {
             color = mix(color, fogCol, f);
         }
     }
+
+#if defined(DIM_NETHER)
+    if (isEyeInWater == 0) {
+        float breathe = 0.80 + 0.20 * sin(frameTimeCounter * 0.8 + dirW.x * 3.0) * sin(frameTimeCounter * 0.53 + dirW.z * 4.0);
+        float low = pow(1.0 - saturate(dirW.y * 0.5 + 0.5), 2.0);
+        color += vec3(0.16, 0.035, 0.004) * low * breathe * smoothstep(8.0, 60.0, dist);
+  #if NETHER_EMBERS == 1
+        float az = atan(dirW.z, dirW.x + 1.0e-6) / TAU;
+        for (int i = 0; i < 2; i++) {
+            float fi = float(i);
+            float n = 34.0 + 22.0 * fi;
+            vec2 q = vec2(az * n, dirW.y * n / TAU - frameTimeCounter * (0.55 + 0.30 * fi));
+            q.x += 0.35 * sin(q.y * 1.7 + frameTimeCounter + fi * 3.0);
+            vec2 cell = floor(q);
+            cell.x = mod(cell.x, n);
+            float h = hash12(cell + fi * 31.0);
+            if (h > 0.90 && dist > 3.0 + 6.0 * fi) {
+                float m = smoothstep(0.14, 0.0, length(fract(q) - 0.5));
+                color += vec3(1.0, 0.36, 0.05) * m * (1.6 + sin(frameTimeCounter * 7.0 + h * 90.0)) * (1.2 - 0.4 * fi);
+            }
+        }
+  #endif
+    }
+#endif
 
     if (isEyeInWater == 1) {
         float wd = isSky ? 90.0 : dist;

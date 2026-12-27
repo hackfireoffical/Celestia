@@ -18,6 +18,7 @@ uniform sampler2D vxDepthTexTrans;
 #endif
 
 varying vec2 texcoord;
+layout(location = 1) out vec4 sceneCopy;
 
 void main() {
     vec3 color = texture2D(colortex0, texcoord).rgb;
@@ -39,4 +40,5 @@ void main() {
 #endif
     }
     FRAG_OUT = vec4(color, 1.0);
+    sceneCopy = vec4(color, 1.0);
 }

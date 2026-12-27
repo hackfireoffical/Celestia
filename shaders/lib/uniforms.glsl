@@ -49,6 +49,9 @@ const int   shadowMapResolution = SHADOW_RES;
 const float shadowDistance      = SHADOW_DISTANCE;
 const float shadowIntervalSize  = 2.0;
 const float sunPathRotation     = -20.0;
+/* slow "wetness" drives the storm cloud break-up */
+const float wetnessHalflife     = 300.0;
+const float drynessHalflife     = 300.0;
 /* shadow depth is compared by hand in lib/shadow.glsl, so no hardware filtering */
 const bool shadowHardwareFiltering = false;
 const bool shadowtexNearest     = true;
@@ -61,6 +64,7 @@ const bool shadowtex0Nearest    = true;
  * GLSL ES 1.00 (MobileGlues on Mali) reports it as "Undeclared variable 'f'".
 const int colortex0Format = RGBA16F;
 const int colortex1Format = RGBA16F;
+const int colortex4Format = R11F_G11F_B10F;
 */
 /* colortex0 must start black: the sky is drawn in the composite pass and the
  * vanilla moon quad is read back from this buffer. */

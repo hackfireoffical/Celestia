@@ -46,6 +46,18 @@ void main() {
     if (isPlant) normalV = normalize(mat3(gbufferModelView) * vec3(0.0, 1.0, 0.0));
 #endif
 
+#if defined(WATER) && defined(WATER_WAVES)
+    if (matId > MAT_WATER - 0.5 && matId < MAT_WATER + 0.5) {
+        vec3 wp = (gbufferModelViewInverse * vp).xyz + cameraPosition;
+        float f = fract(wp.y);
+        if (f > 0.05 && f < 0.95) {
+            float w = sin(wp.x * 1.1 + frameTimeCounter * 1.6) * sin(wp.z * 0.9 + frameTimeCounter * 1.2);
+            wp.y -= (0.5 + 0.5 * w) * 0.07 * WATER_WAVE_STRENGTH;
+            vp = gbufferModelView * vec4(wp - cameraPosition, 1.0);
+        }
+    }
+#endif
+
     viewPos = vp.xyz;
     gl_Position = gl_ProjectionMatrix * vp;
     computeLights(sunDirW(), moonDirW(), sunLight, ambSky, ambGround);

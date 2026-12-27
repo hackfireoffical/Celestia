@@ -51,7 +51,8 @@ vec3 gradeColor(vec3 lin, float night) {
     float dk = (1.0 - y) * (1.0 - y);
     float hi = y * y;
   #if COLOR_SCHEME == 1
-    vec3 tint = vec3(0.015, -0.010, 0.060) * dk + vec3(0.050, 0.022, -0.035) * hi;
+    vec3 tint = vec3(-0.012, 0.008, 0.050) * dk + vec3(0.045, 0.018, -0.032) * hi;
+    c += vec3(0.022, -0.012, 0.018) * y * (1.0 - y) * SCHEME_STRENGTH;   /* rose midtones */
   #elif COLOR_SCHEME == 2
     vec3 tint = vec3(0.035, 0.005, -0.015) * dk + vec3(0.065, 0.030, -0.045) * hi;
   #elif COLOR_SCHEME == 3

@@ -6,6 +6,22 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ---
 
+## [2_1.3.0] - 2026-12-27
+
+### Added
+- 3D aurora with real depth and an Andromeda galaxy.
+- Frequent shooting stars and rarer comets, with their own settings menu.
+- Falling rain drops, drips down wet walls and raindrops on the screen.
+- Storm clouds that merge into one deck, then break into small pieces.
+- 3D nether and end portals, Nether heat haze and embers.
+- EXTREME profile, coloured settings menu and credits.
+
+### Improved
+- Water: reflects blocks and lights, refracts the floor, bigger rolling waves.
+- Reworked End sky and Celestia colour scheme.
+- More animation: sun rays, moon glow, Saturn bands and rings.
+- Performance: cheaper sky reflections, shooting star early-out, lighter End nebula.
+
 ## [Unreleased]
 
 ### Added

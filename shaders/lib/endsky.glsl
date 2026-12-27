@@ -35,7 +35,10 @@ vec3 endPlanet(vec3 d, vec3 base) {
             float r = length(d * t - C);
             float rr = (r - 520.0) / 480.0;
             if (rr > 0.0 && rr < 1.0) {
+                vec3 rel = d * t - C;
+                float swirl = atan(dot(rel, cross(nr, sd)), dot(rel, sd) + 1.0e-4);
                 float bands = 0.55 + 0.45 * sin(rr * 70.0 + vnoise2(vec2(rr * 18.0, 1.0)) * 6.0);
+                bands *= 0.82 + 0.36 * vnoise2(vec2(swirl * 14.0 - frameTimeCounter * (0.9 - rr * 0.5), rr * 40.0));
                 float gap = smoothstep(0.0, 0.05, abs(rr - 0.62));
                 ringA = smoothstep(0.0, 0.06, rr) * (1.0 - smoothstep(0.90, 1.0, rr)) * gap * bands * 0.85;
                 ringC = vec3(0.88, 0.76, 0.60) * (0.30 + 0.70 * bands);
@@ -50,7 +53,7 @@ vec3 endPlanet(vec3 d, vec3 base) {
         vec3 L = normalize(vec3(0.55, 0.40, 0.55));
         float diff = saturate(dot(n, L) * 0.85 + 0.20);
         float lat = dot(n, nr);
-        float bands = 0.5 + 0.5 * sin(lat * 26.0 + vnoise2(vec2(lat * 7.0, 3.0)) * 5.0);
+        float bands = 0.5 + 0.5 * sin(lat * 26.0 + vnoise2(vec2(lat * 7.0 + n.x * 2.0 + frameTimeCounter * 0.03, 3.0)) * 5.0);
         vec3 pc = mix(vec3(0.80, 0.63, 0.43), vec3(0.50, 0.35, 0.26), bands);
         pc *= 0.06 + 1.10 * diff;
         pc += vec3(0.45, 0.35, 0.75) * pow(1.0 - saturate(dot(n, -d)), 3.0) * 0.30;
@@ -129,10 +132,26 @@ vec3 renderSkyEnd(vec3 d) {
     float up = saturate(abs(d.y));
     vec3 c = mix(vec3(0.014, 0.008, 0.030), vec3(0.070, 0.030, 0.130), pow(1.0 - up, 2.0));
 #ifdef END_NEBULA
-    float t = frameTimeCounter * 0.003;
-    float n1 = fbm3(d * 2.6 + vec3(0.0, t, 0.0), 4);
-    float n2 = fbm3(d * 3.8 + vec3(7.0, 1.0, 3.0), 3);
-    c += vec3(0.42, 0.14, 0.62) * pow(n1, 2.6) * 1.1 + vec3(0.06, 0.30, 0.42) * pow(n2, 3.0) * 0.8;
+    float t = frameTimeCounter;
+    float w = vnoise3(d * 2.0 + vec3(0.0, t * 0.012, 0.0));
+    float n1 = fbm3(d * 2.6 + w * 1.4 + vec3(t * 0.004, 0.0, 0.0), 3);
+    float n2 = vnoise3(d * 5.0 - w * 2.0 + vec3(7.0, 1.0 - t * 0.010, 3.0));
+    c += vec3(0.50, 0.10, 0.62) * pow(n1, 2.4) * 1.2 + vec3(0.03, 0.34, 0.44) * pow(n2, 4.0) * 0.55;
+    /* slow energy ribbons circling the void */
+    float rib = d.y - 0.18 * sin(d.x * 4.0 + t * 0.11 + w * 3.0) - 0.12 * sin(d.z * 6.0 - t * 0.08);
+    c += vec3(0.10, 0.75, 0.70) * exp(-sq((rib - 0.12) * 16.0)) * sq(n2) * 0.55;
+    c += vec3(0.70, 0.20, 0.85) * exp(-sq((rib + 0.22) * 12.0)) * n1 * 0.22;
+    /* gas spiralling into the black hole */
+    float cb = dot(d, END_BH_DIR);
+    if (cb > 0.6) {
+        vec3 b1 = normalize(cross(END_BH_DIR, vec3(0.0, 1.0, 0.0)));
+        vec2 g = vec2(dot(d, b1), dot(d, cross(END_BH_DIR, b1)));
+        float r = length(g);
+        float a = atan(g.y, g.x + 1.0e-6);
+        float arm = pow(0.5 + 0.5 * sin(a * 3.0 + log(r + 0.02) * 9.0 + t * 0.7), 3.0);
+        c += mix(vec3(0.95, 0.35, 0.55), vec3(0.30, 0.15, 0.80), saturate(r * 2.0))
+             * arm * exp(-r * 4.0) * smoothstep(0.6, 0.8, cb) * (0.35 + n2);
+    }
 #endif
 #ifdef STARS
     c += starField(d) * 1.3;

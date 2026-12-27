@@ -53,7 +53,7 @@
 #define WATER_WAVES
 #define WATER_WAVE_STRENGTH 1.0 //[0.5 1.0 1.5 2.0]
 #define WATER_OPACITY 0.55 //[0.35 0.45 0.55 0.7 0.85]
-#define WATER_REFLECTION 1 //[0 1]
+#define WATER_REFLECTION 2 //[0 1 2]
 #define WAVING
 #define WAVE_AMOUNT 1.0 //[0.5 1.0 1.5 2.0]
 #define BLOOM
@@ -67,6 +67,22 @@
 #define VIGNETTE 0.2 //[0.0 0.1 0.2 0.3 0.45]
 #define MOTION_BLUR 0 //[0 1]
 #define MOTION_BLUR_STRENGTH 0.6 //[0.3 0.6 1.0 1.5]
+#define METEOR_RATE 2 //[1 2 3]
+#define METEOR_BRIGHTNESS 1.0 //[0.5 1.0 1.5 2.0]
+#define COMETS
+#define COMET_RATE 1 //[1 2 3]
+#define COMET_SIZE 1.0 //[0.75 1.0 1.5 2.0]
+#define ANDROMEDA
+#define ANDROMEDA_OPACITY 0.6 //[0.3 0.45 0.6 0.8]
+#define CLOUD_MERGE 1 //[0 1]
+#define SCREEN_DROPS 1 //[0 1]
+#define SCREEN_DROPS_AMOUNT 1.0 //[0.5 1.0 1.5]
+#define NETHER_HEAT 1 //[0 1]
+#define NETHER_EMBERS 1 //[0 1]
+#define PORTAL_3D 1 //[0 1]
+#define PORTAL_LAYERS 4 //[2 3 4 6]
+#define CREDIT_AUTHOR 0 //[0]
+#define CREDIT_LINK 0 //[0]
 #define END_NEBULA
 #define END_SATURN
 #define END_BLACK_HOLE

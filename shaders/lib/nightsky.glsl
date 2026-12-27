@@ -20,6 +20,15 @@ uniform int moonPhase;
 #define AURORA_QUALITY (SKY_QUALITY + 1)
 
 float cmYaw = 0.0;   /* per-night aurora direction */
+float cmCheap = 0.0; /* 1 in water reflections: skips the costly extras */
+
+#if SKY_QUALITY == 0
+  #define AUR_STEPS 8
+#elif SKY_QUALITY == 1
+  #define AUR_STEPS 12
+#else
+  #define AUR_STEPS 18
+#endif
 
 /* Screen colour -> scene light: undoes final.fsh's contrast and default filmic
  * curve, which would otherwise crush the dark gradient to black. */
@@ -125,6 +134,7 @@ vec3 cmMilkyWay(vec3 p, float t) {
 // Shooting star / comet: soft tapered trail between tail and head plus a glowing head.
 // Big comets also get a warm curved dust tail. tc = tint code (see skybasic_vars.glsl).
 vec3 cometColor(vec3 d, vec3 hd, vec3 tl, float big, float tc, vec3 dustEnd, float t) {
+    if (dot(d, hd) < 0.75) return vec3(0.0);   /* early out: far from this streak */
     vec3 tint = (tc > 1.5) ? vec3(0.78, 1.12, 0.92) : mix(vec3(0.88, 0.96, 1.08), vec3(1.08, 1.0, 0.88), tc);
     vec3 seg = hd - tl;
     float l2 = max(dot(seg, seg), 1e-7);
@@ -133,14 +143,14 @@ vec3 cometColor(vec3 d, vec3 hd, vec3 tl, float big, float tc, vec3 dustEnd, flo
     vec3 q = dp - seg * h;
     float d2 = dot(q, q);
 
-    float w = mix(0.0016, 0.0030, big) * (0.35 + 0.65 * h);
+    float w = mix(0.0016, 0.0030 * COMET_SIZE, big) * (0.35 + 0.65 * h);
     float w2 = w * w;
     float core = exp(-d2 / w2) * h * h;
     float wide = exp(-d2 / (w2 * 14.0)) * h * 0.30;
 
     vec3 e = d - hd;
     float e2 = dot(e, e);
-    float r1 = mix(0.0045, 0.0070, big);
+    float r1 = mix(0.0045, 0.0070 * COMET_SIZE, big);
     float flick = 0.93 + 0.07 * sin(t * 37.0);
     float head = exp(-e2 / (r1 * r1)) * flick;
     float halo = exp(-e2 / (0.0004 + 0.0004 * big)) * 0.35 + exp(-e2 / 0.004) * (0.10 * SKY_GLOW);
@@ -168,29 +178,51 @@ float curtainWave(float x, float ph, float t) {
     return 0.30 * sin(x * 0.70 + t * 0.060 + ph) + 0.14 * sin(x * 1.90 - t * 0.085 + ph * 2.3);
 }
 
-// Curtains on a layer overhead, running across the middle of the sky.
-// d is already yawed by the per-night angle (cmYaw).
+// 3D curtains: horizontal slices through a tall layer, so the folds have real
+// height and parallax. Green hem, teal body, violet crown.
 vec3 auroraColor(vec3 d, float t) {
     float vis = smoothstep(0.06, 0.30, d.y);
     if (vis <= 0.0) return vec3(0.0);
-    vec2 p = d.xz / (d.y + 0.22);
-    float pn = cmYaw * 91.7 + 3.0;
-    float purple = 0.30 + 0.70 * hash11(pn);
+    float purple = 0.30 + 0.70 * hash11(cmYaw * 91.7 + 3.0);
+    float jitter = hash13(d * 917.0);          /* hides the slicing */
+    float inv = 1.0 / (d.y + 0.18);
     vec3 acc = vec3(0.0);
-    for (int k = 0; k < AURORA_QUALITY; k++) {
-        float fk = float(k);
-        float side = (fk < 0.5) ? 0.0 : ((fk < 1.5) ? 0.75 : -0.75);
-        float off = p.y - side - curtainWave(p.x * 1.4, fk * 1.9, t);
-        float w = (off > 0.0) ? off * 3.2 : off * 9.0;      /* sharp hem, long soft side */
-        float band = exp(-w * w);
-        float rays = 0.25 + 0.75 * vnoise2(vec2(p.x * 9.0, t * 0.22 + fk * 5.0));
-        float env = 0.35 + 0.65 * smoothstep(0.20, 0.70, vnoise2(vec2(p.x * 0.8 + t * 0.02, fk * 3.3 + 1.7)));
-        vec3 col = mix(vec3(0.15, 1.0, 0.45), vec3(0.10, 0.85, 0.80), saturate(off * 3.0));
-        col = mix(col, vec3(0.50, 0.28, 0.95), saturate(off * 2.2 - 0.3) * purple);
-        acc += col * (band * rays * rays * env * (1.0 - 0.25 * fk));
+    for (int k = 0; k < AUR_STEPS; k++) {
+        float h = (float(k) + jitter) / float(AUR_STEPS);
+        vec2 q = d.xz * ((0.85 + h * 0.9) * inv);
+        float a = q.y - curtainWave(q.x * 1.4, 0.0, t);
+        float b = q.y - 0.80 - curtainWave(q.x * 1.1, 2.4, t * 1.3);
+        float band = exp(-a * a * 55.0) + 0.65 * exp(-b * b * 70.0);
+        if (band < 0.02) continue;
+        float rays = vnoise2(vec2(q.x * 11.0 + sin(q.y * 3.0 + t * 0.2), t * 0.25));
+        vec3 col = mix(vec3(0.12, 1.00, 0.48), vec3(0.10, 0.70, 0.90), saturate(h * 2.0));
+        col = mix(col, vec3(0.55, 0.22, 0.95), saturate(h * 2.0 - 0.8) * purple);
+        float fall = smoothstep(0.0, 0.08, h) * (1.0 - h) * (1.0 - h);
+        acc += col * (band * (0.20 + 0.80 * rays * rays) * fall);
     }
-    acc *= vis * (1.0 - smoothstep(1.6, 3.2, abs(p.x))) * 1.6;
+    acc *= vis * (6.0 / float(AUR_STEPS));
     return acc / (1.0 + acc);
+}
+
+// Andromeda: a small, tilted, slowly turning spiral. Much fainter and smaller
+// than the Milky Way.
+vec3 cmAndromeda(vec3 p, float t) {
+    const vec3 ad = vec3(-0.7473, -0.2491, -0.6160);
+    float c = dot(p, ad);
+    if (c < 0.96) return vec3(0.0);
+    vec3 a1 = normalize(cross(ad, vec3(0.0, 1.0, 0.0)));
+    vec3 a2 = cross(ad, a1);
+    vec2 g = vec2(dot(p, a1), dot(p, a2)) / c;
+    g = vec2(g.x * 0.82 + g.y * 0.57, g.y * 0.82 - g.x * 0.57);
+    vec2 e = vec2(g.x, g.y * 2.7);
+    float r = length(e) / 0.17;
+    float ang = atan(e.y, e.x + 1.0e-6);
+    float arms = 0.5 + 0.5 * sin(2.0 * ang + r * 10.0 - t * 0.12);
+    float grain = 0.65 + 0.70 * vnoise2(e * 190.0);
+    float disk = exp(-r * r * 2.6) * (0.30 + 0.70 * arms) * grain;
+    float core = exp(-r * r * 38.0);
+    vec3 col = vec3(0.56, 0.66, 1.0) * disk * 0.42 + vec3(1.0, 0.88, 0.70) * core * 0.60;
+    return col * (ANDROMEDA_OPACITY * 1.25);
 }
 
 // One randomised event stream. Time is cut into slots; each slot has a chance to hold one
@@ -263,36 +295,62 @@ vec3 cmNightExtras(vec3 d, vec3 sunD, vec3 moonD) {
     add += cmStarField(p, t) * dim * STAR_BRIGHTNESS;
 #endif
 #ifdef MILKY_WAY
-    add += cmMilkyWay(p, t) * dim;
+    if (cmCheap < 0.5 || SKY_QUALITY == 2) add += cmMilkyWay(p, t) * dim;
+#endif
+#ifdef ANDROMEDA
+    if (cmCheap < 0.5) add += cmAndromeda(p, t) * dim;
 #endif
 
 #ifdef AURORA
-    float perNight = 0.55 + 0.45 * hash11(wd * 1.37 + 4.2);
-    float s1 = 0.5 + 0.5 * sin(t * 0.031 + wd * 2.1);
-    float s2 = 0.5 + 0.5 * sin(t * 0.073 + 1.7);
-    cmYaw = (hash11(wd * 2.71 + 1.3) - 0.5) * 0.8;
-    float ca = cos(cmYaw);
-    float sa = sin(cmYaw);
-    vec3 da = vec3(ca * d.x - sa * d.z, d.y, sa * d.x + ca * d.z);
-    if (da.y > 0.06)
+    if (cmCheap < 0.5 && d.y > 0.06) {
+        float perNight = 0.55 + 0.45 * hash11(wd * 1.37 + 4.2);
+        float s1 = 0.5 + 0.5 * sin(t * 0.031 + wd * 2.1);
+        float s2 = 0.5 + 0.5 * sin(t * 0.073 + 1.7);
+        cmYaw = (hash11(wd * 2.71 + 1.3) - 0.5) * 0.8;
+        float ca = cos(cmYaw);
+        float sa = sin(cmYaw);
+        vec3 da = vec3(ca * d.x - sa * d.z, d.y, sa * d.x + ca * d.z);
         add += auroraColor(da, t) * (AURORA_STRENGTH * perNight * mix(0.40, 1.0, s1 * 0.6 + s2 * 0.4));
+    }
 #endif
 
-#ifdef SHOOTING_STARS
     vec4 h;
     vec4 tl;
     vec3 du;
     float tn;
-    cometEvent(t, 13.0, 0.13, 0.0, 0.82, vec2(0.9, 1.6), 0.0, vec3(0.0, 1.0, 0.0), h, tl, du, tn);
-    if (h.w > 0.002) add += cometColor(d, h.xyz, tl.xyz, tl.w, tn, du, t) * h.w;
-    /* about one night in five has a meteor shower */
-    if (hash11(wd * 0.83 + 9.1) >= 0.80) {
+#ifdef SHOOTING_STARS
+    if (cmCheap < 0.5) {
+  #if METEOR_RATE == 1
+        float slotLen = 6.0;
+        float chance = 0.55;
+  #elif METEOR_RATE == 2
+        float slotLen = 2.8;
+        float chance = 0.65;
+  #else
+        float slotLen = 1.5;
+        float chance = 0.80;
+  #endif
+        /* about one night in five is a shower from a single radiant */
+        float shower = step(0.80, hash11(wd * 0.83 + 9.1));
         vec3 rr = hash33(vec3(wd, 7.7, 1.3));
         float raz = rr.x * 6.2831853;
         float rel = 0.45 + 0.7 * rr.y;
         vec3 radiant = vec3(cos(rel) * cos(raz), sin(rel), cos(rel) * sin(raz));
-        cometEvent(t, 2.2, 0.55, 50.0, 2.0, vec2(0.45, 0.85), 1.0, radiant, h, tl, du, tn);
-        if (h.w > 0.002) add += cometColor(d, h.xyz, tl.xyz, 0.0, tn, tl.xyz, t) * (h.w * 0.85);
+        cometEvent(t, slotLen, chance, 50.0, 2.0, vec2(0.5, 1.1), shower, radiant, h, tl, du, tn);
+        if (h.w > 0.002) add += cometColor(d, h.xyz, tl.xyz, 0.0, tn, tl.xyz, t) * (h.w * METEOR_BRIGHTNESS);
+    }
+#endif
+#ifdef COMETS
+    if (cmCheap < 0.5) {
+  #if COMET_RATE == 1
+        float cslot = 90.0;
+  #elif COMET_RATE == 2
+        float cslot = 45.0;
+  #else
+        float cslot = 22.0;
+  #endif
+        cometEvent(t, cslot, 0.55, 0.0, -1.0, vec2(5.0, 7.0), 0.0, vec3(0.0, 1.0, 0.0), h, tl, du, tn);
+        if (h.w > 0.002) add += cometColor(d, h.xyz, tl.xyz, 1.0, tn, du, t) * h.w;
     }
 #endif
 

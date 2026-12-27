@@ -54,6 +54,9 @@ void main() {
   #elif defined(DIM_NETHER)
     ls = vec3(0.40, 0.20, 0.12) + vec3(1.0, 0.55, 0.24) * bl * bl * 1.5;
   #endif
+    #if FULLBRIGHT == 1
+        ls = max(ls, vec3(1.0));
+    #endif
     c.rgb *= ls;
 #endif
     c.rgb *= BRIGHT;

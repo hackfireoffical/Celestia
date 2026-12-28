@@ -12,6 +12,15 @@ Note: options that are OFF by default are value options (0/1), not commented-out
 """
 
 SCREENS = {
+    "REALISM": ["GOLDEN_LIGHT", "REAL_SKY", "CLOUD_STYLE", "CIRRUS", "CLOUD_SHADOWS", "VOL_LIGHT", "VOL_SAMPLES", "MIST",
+                "AO", "SOFT_PENUMBRA", "FOLIAGE_SSS", "SURFACE_SHINE", "PUDDLES", "CAUSTICS", "ORE_GLOW",
+                "AUTO_EXPOSURE", "SHARPEN", "DEPTH_OF_FIELD"],
+    "SURFACES": ["AUTO_NORMALS", "BUMP_DEPTH", "PARALLAX", "LABPBR", "MATERIALS", "BOUNCE_LIGHT", "AERIAL",
+                 "REAL_WATER", "TAA", "NIGHT_EYES"],
+    "FUN": ["FUN_FILTER", "DISCO", "WORLD_CURVE", "JELLY_WORLD", "DIZZY", "BODYCAM", "CINEMA_BARS",
+            "FILM_GRAIN", "WATER_COLOR",
+            "LEAF_THEME", "SKY_THEME", "PARTICLES", "FIREFLIES", "FLASHLIGHT", "SONAR", "LAVA_FLOOR",
+            "MIRROR_MODE", "UPSIDE_DOWN", "RAINBOW_VISION"],
     "LIGHTING": ["SUN_STRENGTH", "AMBIENT_STRENGTH", "NIGHT_VISIBILITY", "BLOCKLIGHT_STRENGTH",
                  "MIN_LIGHT", "FULLBRIGHT", "EMISSIVE_STRENGTH", "DYNAMIC_LIGHT"],
     "SHADOWS": ["SHADOWS", "SHADOW_RES", "SHADOW_DISTANCE", "SHADOW_QUALITY", "SHADOW_SOFTNESS",
@@ -35,6 +44,9 @@ SCREENS = {
 }
 
 SCREEN_LABELS = {
+    "REALISM": "Real Life Graphics",
+    "SURFACES": "Real Life Surfaces",
+    "FUN": "Fun",
     "LIGHTING": "Lighting",
     "SHADOWS": "Shadows",
     "SKY": "Night & Day Sky",
@@ -164,7 +176,7 @@ OPTIONS = [
      "How bright something must be to glow. Lower makes more things glow. Cost: none."),
     ("EXPOSURE", "1.0", S("0.6", "0.8", "1.0", "1.2", "1.5", "2.0"), "Exposure",
      "Overall brightness of the image. Cost: none."),
-    ("TONEMAP", "0", S("0", "1", "2"), "Tone Mapping",
+    ("TONEMAP", "0", S("0", "1", "2", "3"), "Tone Mapping",
      "How bright light is squeezed onto the screen: Soft Filmic, ACES or Reinhard. Cost: none."),
     ("CONTRAST", "1.05", S("0.9", "1.0", "1.05", "1.1", "1.2"), "Contrast",
      "Difference between dark and bright. Cost: none."),
@@ -194,6 +206,53 @@ OPTIONS = [
     ("PORTAL_LAYERS", "4", S("2", "3", "4", "6"), "Portal Depth Layers", "More layers look deeper."),
     ("CREDIT_AUTHOR", "0", S("0"), "Celestia Shaders by HackFire", "Decoration only."),
     ("CREDIT_LINK", "0", S("0"), "github.com/hackfireoffical/Celestia", "Decoration only."),
+    ('REAL_SKY', '0', ['0', '1'], 'Physical Sky', 'Air-scattering sky with natural sun colours. Cost: low.'),
+    ('CLOUD_STYLE', '0', ['0', '1'], 'Cloud Style', 'Blocky Celestia clouds or soft volumetric clouds. Realistic cost: high.'),
+    ('CIRRUS', '0', ['0', '1'], 'High Wispy Clouds', 'Thin feathery clouds far above. Cost: low.'),
+    ('CLOUD_SHADOWS', '0', ['0', '1'], 'Cloud Shadows', 'Clouds drift shade across the land. Cost: low.'),
+    ('VOL_LIGHT', '0', ['0', '1'], 'Volumetric Light', 'Real sun shafts through leaves and windows. Needs Shadows. Cost: high.'),
+    ('VOL_SAMPLES', '12', ['8', '12', '16', '24', '32'], 'Volumetric Samples', 'Smoothness of the shafts. Cost: high.'),
+    ('MIST', '1.0', ['0.5', '1.0', '1.5', '2.0'], 'Air Mist', 'Thickness of the air that catches light, more at sunrise.'),
+    ('AO', '0', ['0', '1', '2'], 'Ambient Occlusion', 'Soft contact shading in corners and under leaves. Cost: medium.'),
+    ('SOFT_PENUMBRA', '0', ['0', '1'], 'Realistic Soft Shadows', 'Sharp near the caster, soft further away. Cost: medium.'),
+    ('FOLIAGE_SSS', '1', ['0', '1'], 'Sunlit Leaves', 'Sunlight shines through leaves and grass. Cost: low.'),
+    ('SURFACE_SHINE', '0', ['0', '1'], 'Surface Shine', 'Sun glints and grazing sheen on blocks. Cost: low.'),
+    ('PUDDLES', '0', ['0', '1'], 'Rain Puddles', 'Reflective puddles with ripples. Cost: medium, only in rain.'),
+    ('CAUSTICS', '0', ['0', '1'], 'Underwater Caustics', 'Dancing light on the sea floor while diving. Cost: low.'),
+    ('ORE_GLOW', '0', ['0', '1'], 'Glowing Ores', 'Ore flecks glint and glow. Cost: very low.'),
+    ('AUTO_EXPOSURE', '0', ['0', '1'], 'Eye Adaptation', 'Brightens dark places like your eyes do. Cost: none.'),
+    ('SHARPEN', '0.0', ['0.0', '0.25', '0.5'], 'Sharpening', 'Crisper detail. Cost: low.'),
+    ('DEPTH_OF_FIELD', '0', ['0', '1'], 'Depth of Field', 'Camera focus blur. Cost: medium.'),
+    ('FUN_FILTER', '0', ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13', '14'], 'Screen Filter', 'Silly full-screen looks.'),
+    ('DISCO', '0', ['0', '1'], 'Disco World', 'Coloured party lights on the ground. Flashing colours.'),
+    ('WORLD_CURVE', '0', ['0', '1', '2'], 'Tiny Planet', 'Bends the world like a little planet.'),
+    ('JELLY_WORLD', '0', ['0', '1'], 'Jelly World', 'Everything wobbles.'),
+    ('DIZZY', '0', ['0', '1'], 'Dizzy Screen', 'The view sways. Skip if you get motion sick.'),
+    ('BODYCAM', '0', ['0', '1'], 'Bodycam Lens', 'Wide fisheye with colour fringes.'),
+    ('CINEMA_BARS', '0', ['0', '1'], 'Cinema Bars', 'Black movie bars.'),
+    ('FILM_GRAIN', '0', ['0', '1'], 'Film Grain', 'Old camera noise.'),
+    ('WATER_COLOR', '0', ['0', '1', '2', '3'], 'Water Flavour', 'Change what the sea looks like.'),
+    ('AUTO_NORMALS', '0', ['0', '1'], '3D Block Textures', 'Gives stone, bark and soil real relief from their own texture. Cost: medium.'),
+    ('BUMP_DEPTH', '1.0', ['0.5', '1.0', '1.5', '2.0'], 'Relief Strength', 'How deep the relief looks.'),
+    ('PARALLAX', '0', ['0', '1', '2'], 'Deep Parallax', 'Texture depth that shifts as you move. Cost: high.'),
+    ('LABPBR', '0', ['0', '1'], 'PBR Resource Pack', 'Use the normal and shine maps of a labPBR resource pack.'),
+    ('MATERIALS', '0', ['0', '1'], 'Real Materials', 'Metal, ice and polished blocks reflect the sky. Cost: low.'),
+    ('BOUNCE_LIGHT', '0', ['0', '1'], 'Bounced Light', 'Sunlit ground and walls tint what is near them. Cost: high.'),
+    ('AERIAL', '0', ['0', '1'], 'Distance Air & Mist', 'Blue haze far away and low mist at dawn. Cost: low.'),
+    ('REAL_WATER', '0', ['0', '1'], 'Detailed Water', 'Fine ripples and shore foam. Cost: low to medium.'),
+    ('TAA', '0', ['0', '1'], 'Smooth Edges (TAA)', 'Removes shimmer and jagged edges. Cost: medium.'),
+    ('NIGHT_EYES', '0', ['0', '1'], 'Human Night Sight', 'Colours fade in the dark, as to real eyes. Cost: none.'),
+    ('GOLDEN_LIGHT', '0', ['0', '1', '2'], 'Golden Sunlight', 'Warm rich sun, deeper shade, brighter shafts. Cost: very low.'),
+    ('LEAF_THEME', '0', ['0', '1', '2', '3', '4'], 'Season Paint', 'Repaint leaves and grass.'),
+    ('SKY_THEME', '0', ['0', '1', '2', '3'], 'Sky Theme', 'Swap the sky for something strange.'),
+    ('PARTICLES', '0', ['0', '1', '2', '3'], 'Floating Particles', 'Petals, snow or embers around you. Cost: medium.'),
+    ('FIREFLIES', '0', ['0', '1'], 'Fireflies', 'Little lights at dusk and night. Cost: medium.'),
+    ('FLASHLIGHT', '0', ['0', '1'], 'Flashlight', 'A torch beam from your eyes, visual only.'),
+    ('SONAR', '0', ['0', '1'], 'Sonar Pulse', 'Rings of light sweep out from you.'),
+    ('LAVA_FLOOR', '0', ['0', '1'], 'Floor Is Lava', 'Glowing cracks on the ground, visual only.'),
+    ('MIRROR_MODE', '0', ['0', '1', '2'], 'Mirror Tricks', 'Mirror or kaleidoscope view.'),
+    ('UPSIDE_DOWN', '0', ['0', '1'], 'Upside Down', 'Flips the world. The HUD stays upright.'),
+    ('RAINBOW_VISION', '0', ['0', '1'], 'Rainbow Vision', 'Colours slowly cycle.'),
     # ---- the end
     ("END_NEBULA", True, None, "End Nebula", "Violet and teal nebula clouds in the End sky. Cost: low."),
     ("END_SATURN", True, None, "End Ringed Planet",
@@ -203,6 +262,49 @@ OPTIONS = [
 ]
 
 VALUE_LABELS = {
+    'FIREFLIES': {'0': 'Off', '1': 'On'},
+    'FLASHLIGHT': {'0': 'Off', '1': 'On'},
+    'SONAR': {'0': 'Off', '1': 'On'},
+    'LAVA_FLOOR': {'0': 'Off', '1': 'On'},
+    'UPSIDE_DOWN': {'0': 'Off', '1': 'On'},
+    'RAINBOW_VISION': {'0': 'Off', '1': 'On'},
+    'GOLDEN_LIGHT': {'0': 'Off', '1': 'Warm', '2': 'Golden'},
+    'LEAF_THEME': {'0': 'Normal', '1': 'Autumn', '2': 'Cherry', '3': 'Rainbow', '4': 'Frosted'},
+    'SKY_THEME': {'0': 'Normal', '1': 'Synthwave', '2': 'Alien', '3': 'Candy'},
+    'PARTICLES': {'0': 'Off', '1': 'Petals', '2': 'Snow', '3': 'Embers'},
+    'MIRROR_MODE': {'0': 'Off', '1': 'Mirror', '2': 'Kaleidoscope'},
+    'AUTO_NORMALS': {'0': 'Off', '1': 'On'},
+    'LABPBR': {'0': 'Off', '1': 'On'},
+    'MATERIALS': {'0': 'Off', '1': 'On'},
+    'BOUNCE_LIGHT': {'0': 'Off', '1': 'On'},
+    'AERIAL': {'0': 'Off', '1': 'On'},
+    'REAL_WATER': {'0': 'Off', '1': 'On'},
+    'TAA': {'0': 'Off', '1': 'On'},
+    'NIGHT_EYES': {'0': 'Off', '1': 'On'},
+    'PARALLAX': {'0': 'Off', '1': 'Fast', '2': 'Deep'},
+    'REAL_SKY': {'0': 'Off', '1': 'On'},
+    'CLOUD_STYLE': {'0': 'Blocky', '1': 'Realistic'},
+    'CIRRUS': {'0': 'Off', '1': 'On'},
+    'CLOUD_SHADOWS': {'0': 'Off', '1': 'On'},
+    'VOL_LIGHT': {'0': 'Off', '1': 'On'},
+    'SOFT_PENUMBRA': {'0': 'Off', '1': 'On'},
+    'FOLIAGE_SSS': {'0': 'Off', '1': 'On'},
+    'SURFACE_SHINE': {'0': 'Off', '1': 'On'},
+    'PUDDLES': {'0': 'Off', '1': 'On'},
+    'CAUSTICS': {'0': 'Off', '1': 'On'},
+    'ORE_GLOW': {'0': 'Off', '1': 'On'},
+    'AUTO_EXPOSURE': {'0': 'Off', '1': 'On'},
+    'DEPTH_OF_FIELD': {'0': 'Off', '1': 'On'},
+    'DISCO': {'0': 'Off', '1': 'On'},
+    'JELLY_WORLD': {'0': 'Off', '1': 'On'},
+    'DIZZY': {'0': 'Off', '1': 'On'},
+    'BODYCAM': {'0': 'Off', '1': 'On'},
+    'CINEMA_BARS': {'0': 'Off', '1': 'On'},
+    'FILM_GRAIN': {'0': 'Off', '1': 'On'},
+    'AO': {'0': 'Off', '1': 'Soft', '2': 'Detailed'},
+    'FUN_FILTER': {'0': 'Off', '1': 'Retro CRT', '2': 'Film Noir', '3': 'Sepia', '4': 'Heat Vision', '5': 'Night Vision', '6': 'Comic Book', '7': 'Dream', '8': '8-Bit', '9': 'VHS Tape', '10': 'Handheld', '11': 'Vaporwave', '12': 'Neon Lines', '13': 'Oil Paint', '14': 'Negative'},
+    'WORLD_CURVE': {'0': 'Off', '1': 'Planet', '2': 'Tiny Planet'},
+    'WATER_COLOR': {'0': 'Normal', '1': 'Tropical', '2': 'Slime', '3': 'Grape Soda'},
     "FULLBRIGHT": {"0": "Off", "1": "On"},
     "PIXEL_SHADOWS": {"0": "Off", "8": "Chunky", "16": "Vanilla", "32": "Fine"},
     "RAIN_EFFECTS": {"0": "Off", "1": "On"},
@@ -212,7 +314,7 @@ VALUE_LABELS = {
     "COLORED_SHADOWS": {"0": "Off", "1": "On"},
     "DYNAMIC_LIGHT": {"0": "Off", "1": "On"},
     "LENS_FLARE": {"0": "Off", "1": "On"},
-    "TONEMAP": {"0": "Soft Filmic", "1": "ACES", "2": "Reinhard"},
+    "TONEMAP": {"0": "Soft Filmic", "1": "ACES", "2": "Reinhard", "3": "Natural Film"},
     "SHADOW_QUALITY": {"0": "Fast (1 tap)", "1": "Soft (4 taps)", "2": "Smooth (8 taps)"},
     "SKY_QUALITY": {"0": "Low", "1": "Medium", "2": "High"},
     "WATER_REFLECTION": {"0": "Off", "1": "Sky", "2": "Realistic"},
@@ -229,10 +331,10 @@ VALUE_LABELS = {
     "CREDIT_LINK": {"0": "\u00a79\u2605"},
 }
 
-PROFILE_LABELS = {"MAX_VERSTAPPEN": "\u00a76\u00a7lMax Verstappen (max FPS)", "LOW": "\u00a7a\u00a7lLow (fastest)",
+PROFILE_LABELS = {"REAL_LIFE": "\u00a7e\u00a7lReal Life (very heavy)", "MAX_VERSTAPPEN": "\u00a76\u00a7lMax Verstappen (max FPS)", "LOW": "\u00a7a\u00a7lLow (fastest)",
                   "MEDIUM": "\u00a7b\u00a7lMedium (recommended)", "HIGH": "\u00a7d\u00a7lHigh", "EXTREME": "\u00a74\u00a7lEXTREME"}
 
-SCREEN_COLORS = {"LIGHTING": "e", "SHADOWS": "7", "SKY": "b", "METEORS": "d", "CLOUDS": "f", "ATMOSPHERE": "3",
+SCREEN_COLORS = {"REALISM": "e", "SURFACES": "6", "FUN": "d", "LIGHTING": "e", "SHADOWS": "7", "SKY": "b", "METEORS": "d", "CLOUDS": "f", "ATMOSPHERE": "3",
                  "EFFECTS": "c", "WATER": "9", "FOLIAGE": "a", "POST": "6", "CAMERA": "2", "ADVANCED": "8",
                  "END": "5", "CREDITS": "6"}
 
@@ -243,3 +345,36 @@ PROFILES = {
     "HIGH": "SHADOWS STARS MILKY_WAY AURORA SHOOTING_STARS CLOUDS BLOOM WATER_WAVES WAVING END_NEBULA END_SATURN END_BLACK_HOLE PIXEL_SHADOWS=16 WATER_REFLECTION=2 RAIN_EFFECTS=1 LIGHTNING_FLASH=1 RAINBOW=1 COLOR_SCHEME=1 DYNAMIC_LIGHT=1 LENS_FLARE=1 COLORED_SHADOWS=1 SHADOW_RES=3072 SHADOW_DISTANCE=128.0 SHADOW_QUALITY=2 SKY_QUALITY=2 GODRAYS=1 GODRAY_SAMPLES=12 MOTION_BLUR=0 SATURATION=0.8 COMETS ANDROMEDA SCREEN_DROPS=1 CLOUD_MERGE=1 NETHER_HEAT=1 NETHER_EMBERS=1 PORTAL_3D=1 METEOR_RATE=2 PORTAL_LAYERS=4",
     "EXTREME": "SHADOWS STARS MILKY_WAY AURORA SHOOTING_STARS CLOUDS BLOOM WATER_WAVES WAVING END_NEBULA END_SATURN END_BLACK_HOLE PIXEL_SHADOWS=16 WATER_REFLECTION=2 RAIN_EFFECTS=1 LIGHTNING_FLASH=1 RAINBOW=1 COLOR_SCHEME=1 DYNAMIC_LIGHT=1 LENS_FLARE=1 COLORED_SHADOWS=1 SHADOW_RES=4096 SHADOW_DISTANCE=160.0 SHADOW_QUALITY=2 SKY_QUALITY=2 GODRAYS=1 GODRAY_SAMPLES=16 MOTION_BLUR=0 SATURATION=0.8 COMETS ANDROMEDA SCREEN_DROPS=1 CLOUD_MERGE=1 NETHER_HEAT=1 NETHER_EMBERS=1 PORTAL_3D=1 METEOR_RATE=3 PORTAL_LAYERS=6",
 }
+
+
+def _tokens(line):
+    return {t.lstrip("!").split("=")[0]: t for t in line.split()}
+
+
+def _merge(line, changes):
+    d = _tokens(line)
+    d.update(_tokens(changes))
+    return " ".join(d.values())
+
+
+# look settings shared by all the stylised profiles
+_BASE = ("REAL_SKY=0 CLOUD_STYLE=0 CIRRUS=0 CLOUD_SHADOWS=0 VOL_LIGHT=0 VOL_SAMPLES=12 MIST=1.0 AO=0 "
+         "SOFT_PENUMBRA=0 FOLIAGE_SSS=0 SURFACE_SHINE=0 PUDDLES=0 CAUSTICS=0 ORE_GLOW=0 AUTO_EXPOSURE=0 "
+         "GOLDEN_LIGHT=0 AUTO_NORMALS=0 BUMP_DEPTH=1.0 PARALLAX=0 LABPBR=0 MATERIALS=0 BOUNCE_LIGHT=0 AERIAL=0 REAL_WATER=0 TAA=0 NIGHT_EYES=0 "
+         "SHARPEN=0.0 DEPTH_OF_FIELD=0 TONEMAP=0 EXPOSURE=1.0 CONTRAST=1.05 BLOOM_STRENGTH=0.35 "
+         "BLOOM_THRESHOLD=1.0 FOG_DENSITY=1.0 VIGNETTE=0.2 CLOUD_AMOUNT=0.45")
+_BASE += " FIREFLIES=0"
+_EXTRA = {
+    "MAX_VERSTAPPEN": "",
+    "LOW": "",
+    "MEDIUM": "FOLIAGE_SSS=1",
+    "HIGH": "GOLDEN_LIGHT=1 FOLIAGE_SSS=1 AO=1 CLOUD_SHADOWS=1 SURFACE_SHINE=1 CAUSTICS=1",
+    "EXTREME": ("GOLDEN_LIGHT=1 FIREFLIES=1 FOLIAGE_SSS=1 AO=2 CLOUD_SHADOWS=1 SURFACE_SHINE=1 CAUSTICS=1 VOL_LIGHT=1 VOL_SAMPLES=16 "
+                "SOFT_PENUMBRA=1 PUDDLES=1 ORE_GLOW=1"),
+}
+PROFILES = {k: _merge(v, _BASE + " " + _EXTRA[k]) for k, v in PROFILES.items()}
+PROFILES["REAL_LIFE"] = _merge(PROFILES["EXTREME"], (
+    "AUTO_NORMALS=1 PARALLAX=1 LABPBR=1 MATERIALS=1 BOUNCE_LIGHT=1 AERIAL=1 REAL_WATER=1 TAA=1 NIGHT_EYES=1 "
+    "GOLDEN_LIGHT=2 REAL_SKY=1 CLOUD_STYLE=1 CIRRUS=1 VOL_SAMPLES=24 ORE_GLOW=0 AUTO_EXPOSURE=1 SHARPEN=0.25 TONEMAP=3 "
+    "COLOR_SCHEME=0 SATURATION=1.0 CONTRAST=1.05 BLOOM_STRENGTH=0.2 BLOOM_THRESHOLD=1.2 VIGNETTE=0.2 FOG_DENSITY=0.5 "
+    "PIXEL_SHADOWS=0 SHADOW_RES=3072 SHADOW_DISTANCE=128.0 !AURORA !ANDROMEDA !COMETS METEOR_RATE=1"))

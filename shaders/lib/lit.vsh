@@ -22,12 +22,16 @@ varying float matId;
 varying vec3 sunLight;
 varying vec3 ambSky;
 varying vec3 ambGround;
+varying vec2 tileMid;
+varying vec2 tileHalf;
 
 void main() {
     texcoord = (gl_TextureMatrix[0] * gl_MultiTexCoord0).xy;
     lmcoord = (gl_TextureMatrix[1] * gl_MultiTexCoord1).xy;
     glcolor = gl_Color;
     matId = mc_Entity.x;
+    tileMid = (gl_TextureMatrix[0] * vec4(mc_midTexCoord, 0.0, 1.0)).xy;
+    tileHalf = abs(texcoord - tileMid);
 
     vec4 vp = gl_ModelViewMatrix * gl_Vertex;
     normalV = normalize(gl_NormalMatrix * gl_Normal);
@@ -59,6 +63,27 @@ void main() {
 #endif
 
     viewPos = vp.xyz;
-    gl_Position = gl_ProjectionMatrix * vp;
+    vec4 dp = vp;
+#if JELLY_WORLD == 1 || WORLD_CURVE > 0
+    vec3 fp = (gbufferModelViewInverse * vp).xyz;
+  #if JELLY_WORLD == 1
+    vec3 jw = fp + mod(cameraPosition, 64.0);
+    float amt = smoothstep(2.0, 8.0, length(fp));
+    fp += vec3(sin(jw.y * 1.3 + frameTimeCounter * 4.0), sin(jw.x * 0.9 + frameTimeCounter * 3.3),
+               sin(jw.y * 1.1 + frameTimeCounter * 3.7)) * 0.12 * amt;
+  #endif
+  #if WORLD_CURVE > 0
+    fp.y -= dot(fp.xz, fp.xz) / ((WORLD_CURVE == 1) ? 500.0 : 140.0);
+  #endif
+    dp = gbufferModelView * vec4(fp, 1.0);
+  #ifdef HAND_PROGRAM
+    dp = vp;
+  #endif
+#endif
+    gl_Position = gl_ProjectionMatrix * dp;
+#if TAA == 1
+    gl_Position.xy += (fract(vec2(0.7548777, 0.5698403) * mod(float(frameCounter), 8.0) + 0.5) - 0.5)
+                      * 2.0 / vec2(viewWidth, viewHeight) * gl_Position.w;
+#endif
     computeLights(sunDirW(), moonDirW(), sunLight, ambSky, ambGround);
 }

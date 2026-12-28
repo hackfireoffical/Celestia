@@ -28,6 +28,10 @@ void main() {
 #else
     gl_Position = ftransform();
 #endif
+#if TAA == 1
+    gl_Position.xy += (fract(vec2(0.7548777, 0.5698403) * mod(float(frameCounter), 8.0) + 0.5) - 0.5)
+                      * 2.0 / vec2(viewWidth, viewHeight) * gl_Position.w;
+#endif
     vec3 groundUnused;
     computeLights(sunDirW(), moonDirW(), sunLight, ambSky, groundUnused);
 }

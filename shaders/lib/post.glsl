@@ -21,8 +21,17 @@ vec3 tonemapReinhard(vec3 x) {
     return saturate(x * (lm / max(l, 1e-4)));
 }
 
+vec3 tonemapNatural(vec3 x) {                      /* gentle toe, long highlight shoulder */
+    vec3 y = pow(max(x * 0.82, vec3(0.0)), vec3(1.18));
+    y = saturate(y / (y + 0.55) * 1.10);
+    /* very bright light turns white, as on a camera sensor */
+    return mix(y, vec3(luma(y)), smoothstep(1.2, 6.0, luma(x)) * 0.55);
+}
+
 vec3 tonemap(vec3 x) {
-#if TONEMAP == 1
+#if TONEMAP == 3
+    return tonemapNatural(x);
+#elif TONEMAP == 1
     return tonemapACES(x);
 #elif TONEMAP == 2
     return tonemapReinhard(x);

@@ -63,6 +63,17 @@ vec3 getShadow(vec3 viewPos, vec3 normalW, float nl) {
   #else
     float rot = ign(gl_FragCoord.xy) * TAU;
   #endif
+  #if SOFT_PENUMBRA == 1
+    float bSum = 0.0;
+    float bN = 0.0;
+    for (int i = 0; i < 6; i++) {
+        float a = rot + float(i) * 2.39996323;
+        float r = sqrt((float(i) + 0.5) / 6.0);
+        float bz = texture2D(shadowtex1, sc.xy + vec2(cos(a), sin(a)) * (r * texel * 4.0)).r;
+        if (bz < z) { bSum += bz; bN += 1.0; }
+    }
+    if (bN > 0.0) texel *= clamp((z - bSum / bN) * 450.0, 0.45, 4.0);
+  #endif
     for (int i = 0; i < SHADOW_TAPS; i++) {
         float a = rot + float(i) * 2.39996323;
         float r = sqrt((float(i) + 0.5) / float(SHADOW_TAPS));

@@ -19,6 +19,10 @@ float twilightFactor(float sunH) { return exp(-sq((sunH - 0.02) / 0.20)); }
 float nightFactor(float sunH)    { return 1.0 - smoothstep(-0.30, -0.06, sunH); }
 
 vec3 sunColorAt(float sunH) {
+#if REAL_SKY == 1
+    /* sunlight that survives the path through the air */
+    return exp(-vec3(0.0525, 0.1225, 0.2975) * (0.50 / (max(sunH, 0.0) + 0.07)));
+#endif
     return mix(vec3(1.0, 0.93, 0.82), vec3(1.0, 0.50, 0.20), twilightFactor(sunH));
 }
 
@@ -51,7 +55,19 @@ void computeLights(vec3 sunD, vec3 moonD, out vec3 sunL, out vec3 ambSky, out ve
     vec3 moonL0 = vec3(0.30, 0.42, 1.00) * 0.42 * moonVis * NIGHT_VISIBILITY;
     sunL = (sunL0 + moonL0) * SUN_STRENGTH;
 
+#if REAL_SKY == 1
+    sunL = (sunColorAt(sunH) * 3.1 * sunVis + moonL0) * SUN_STRENGTH;
+#endif
     vec3 dayTop = vec3(0.30, 0.50, 1.00) * 0.80;
+#if REAL_SKY == 1
+    dayTop = vec3(0.34, 0.52, 0.86) * 0.68;
+#endif
+#if GOLDEN_LIGHT > 0
+    {
+        float g = float(GOLDEN_LIGHT) * 0.5;
+        sunL = mix(sunL, sunL * vec3(1.40, 1.07, 0.64), g * sunVis);
+    }
+#endif
     vec3 twiTop = vec3(0.55, 0.38, 0.75) * 0.50;
     vec3 nightTop = vec3(0.08, 0.10, 0.30) * 0.60 * NIGHT_VISIBILITY;
     vec3 top = mix(nightTop, mix(dayTop, twiTop, tw * 0.6), day);
@@ -65,6 +81,11 @@ void computeLights(vec3 sunD, vec3 moonD, out vec3 sunL, out vec3 ambSky, out ve
     bottom = mix(bottom, vec3(luma(bottom)), r * 0.7);
 
     top *= 1.0 - 0.35 * thunderStrength;
+#if GOLDEN_LIGHT > 0
+    /* darker shade makes the lit patches glow */
+    top *= 1.0 - 0.09 * float(GOLDEN_LIGHT);
+    bottom *= vec3(1.0) + vec3(0.12, 0.08, 0.0) * float(GOLDEN_LIGHT);
+#endif
     float fl = lightningFlash();
     ambSky = top * AMBIENT_STRENGTH + vec3(0.75, 0.82, 1.0) * fl * 1.4;
     ambGround = bottom * AMBIENT_STRENGTH + vec3(0.75, 0.82, 1.0) * fl * 0.5;
@@ -74,6 +95,21 @@ void computeLights(vec3 sunD, vec3 moonD, out vec3 sunL, out vec3 ambSky, out ve
 vec3 skyDayColor(vec3 d, vec3 sunD) {
     float up = saturate(d.y);
     float tw = twilightFactor(sunD.y);
+#if REAL_SKY == 1
+    {
+        vec3 beta = vec3(0.038, 0.115, 0.340);
+        float m = 1.0 / (up * 0.92 + 0.11);                 /* air thickness along the view */
+        vec3 sunT = sunColorAt(sunD.y);
+        vec3 sc = (vec3(1.0) - exp(-beta * m)) * exp(-beta * m * 0.16);
+        float hz = pow(1.0 - up, 4.0);
+        vec3 r = sc * mix(vec3(1.0), sunT, 0.35 + 0.65 * tw) * 1.25;
+        r = mix(r, vec3(0.50, 0.66, 0.86) * sunT, hz * 0.40);
+        float mu = max(dot(d, sunD), 0.0);
+        r += sunT * (pow(mu, 8.0) * 0.16 + pow(mu, 90.0) * 0.45);
+        r += vec3(1.0, 0.36, 0.10) * tw * mu * mu * pow(1.0 - up, 5.0) * 0.9;
+        return mix(r, r * 0.45, saturate(-d.y * 2.0));
+    }
+#endif
 
     vec3 zenith  = mix(vec3(0.07, 0.24, 0.74), vec3(0.16, 0.14, 0.46), tw * 0.7);
     vec3 horizon = mix(vec3(0.48, 0.73, 0.92), vec3(0.98, 0.52, 0.36), tw);
@@ -299,6 +335,121 @@ vec4 cloudLayer(vec3 d, vec3 sunD, vec3 moonD) {
     return vec4(col, fade * mix(mix(0.72, 0.85, day), 0.96, rainStrength));
 }
 
+/* -------------------------------------------------------- realistic clouds */
+#if SKY_QUALITY == 2
+  #define CLOUD_STEPS 24
+#else
+  #define CLOUD_STEPS 14
+#endif
+#define CLOUD_BASE 195.0
+#define CLOUD_TOP  300.0
+
+vec2 cloudWind() { return vec2(frameTimeCounter * CLOUD_SPEED * 1.6, frameTimeCounter * CLOUD_SPEED * 0.4); }
+
+float cloudCover() { return mix(0.66 - CLOUD_AMOUNT * 0.40, 0.18, rainStrength); }
+
+/* weather map: where cumulus towers stand (shared with the ground shadows) */
+float cloudMap(vec2 xz) {
+    vec2 p = (xz + cloudWind()) * 0.0062;
+    float n = fbm2(p, 4) + 0.10 * (vnoise2(p * 0.31 + 7.0) - 0.5);
+    return saturate((n - cloudCover()) * 3.4);
+}
+
+float cloudDensity(vec3 p, float base, float detail) {
+    float h = (p.y - base) / (CLOUD_TOP - CLOUD_BASE);
+    if (h < 0.0 || h > 1.0) return 0.0;
+    float m = cloudMap(p.xz);
+    if (m <= 0.0) return 0.0;
+    float shape = smoothstep(0.0, 0.10, h) * (1.0 - smoothstep(0.25 + 0.65 * m, 0.40 + 0.70 * m, h));
+    float d = m * shape;
+    if (detail > 0.5) {
+        vec3 q = (p + vec3(cloudWind().x, -frameTimeCounter * 0.5, cloudWind().y)) * 0.038;
+        d -= (1.0 - fbm3(q, 3) * 1.15) * 0.34 * (1.0 - d * 0.6);
+    }
+    return saturate(d * 1.7);
+}
+
+vec4 cloudVolume(vec3 d, vec3 sunD, vec3 moonD) {
+    if (d.y < 0.025) return vec4(0.0);
+    float base = max(CLOUD_BASE - cameraPosition.y, 40.0);
+    float t0 = base / d.y;
+    float fade = (1.0 - smoothstep(700.0, 2600.0, t0)) * smoothstep(0.025, 0.12, d.y);
+    if (fade <= 0.002) return vec4(0.0);
+    float len = min((CLOUD_TOP - CLOUD_BASE) / d.y, 420.0);
+    float stepL = len / float(CLOUD_STEPS);
+    float jit = hash13(d * 913.0);
+    vec3 origin = vec3(cameraPosition.x, CLOUD_BASE - base, cameraPosition.z);
+
+    float sunUp = smoothstep(-0.08, 0.08, sunD.y);
+    vec3 L = normalize(mix(moonD, sunD, sunUp));
+    float day = dayFactor(sunD.y);
+    float mu = dot(d, L);
+    /* forward scattering gives the bright silver lining */
+    float phase = 0.55 + 0.45 * 0.36 / pow(1.36 - 1.6 * mu * 0.5, 1.5) + pow(max(mu, 0.0), 12.0) * 0.9;
+    vec3 sunC = mix(vec3(0.10, 0.13, 0.24) * NIGHT_VISIBILITY, sunColorAt(sunD.y) * 1.35, sunUp);
+    vec3 skyC = mix(vec3(0.010, 0.014, 0.035) * NIGHT_VISIBILITY, vec3(0.36, 0.48, 0.70), day);
+    sunC *= 1.0 - 0.80 * rainStrength;
+    skyC = mix(skyC, vec3(luma(skyC)) * 0.55, rainStrength);
+
+    float T = 1.0;
+    vec3 acc = vec3(0.0);
+    for (int i = 0; i < CLOUD_STEPS; i++) {
+        vec3 p = origin + d * (t0 + stepL * (float(i) + jit));
+        float dens = cloudDensity(p, CLOUD_BASE, 1.0);
+        if (dens > 0.01) {
+            float od = cloudDensity(p + L * 9.0, CLOUD_BASE, 0.0) * 9.0
+                     + cloudDensity(p + L * 26.0, CLOUD_BASE, 0.0) * 22.0
+                     + cloudDensity(p + L * 60.0, CLOUD_BASE, 0.0) * 36.0;
+            float beer = max(exp(-od * 0.055), 0.30 * exp(-od * 0.012));
+            float h = saturate((p.y - CLOUD_BASE) / (CLOUD_TOP - CLOUD_BASE));
+            vec3 light = sunC * beer * phase + skyC * (0.50 + 0.65 * h);
+            float a = 1.0 - exp(-dens * stepL * 0.075);
+            acc += light * a * T;
+            T *= 1.0 - a;
+            if (T < 0.03) break;
+        }
+    }
+    float alpha = 1.0 - T;
+    if (alpha <= 0.002) return vec4(0.0);
+    vec3 col = acc / alpha;
+    col += vec3(0.65, 0.72, 1.0) * lightningFlash() * 0.9;
+    /* aerial perspective: distant clouds melt into the sky */
+    col = mix(col, skyBase(normalize(vec3(d.x, 0.08, d.z)), sunD), smoothstep(350.0, 1800.0, t0) * 0.75);
+    return vec4(col, alpha * fade);
+}
+
+#if CIRRUS == 1
+vec4 cirrusLayer(vec3 d, vec3 sunD) {
+    if (d.y < 0.04) return vec4(0.0);
+    vec2 p = d.xz / (d.y + 0.08) * 1.3 + vec2(frameTimeCounter * 0.0025 * CLOUD_SPEED, 0.0);
+    float warp = vnoise2(p * 0.7);
+    float streak = fbm2(vec2(p.x * 0.8 + warp * 1.6, p.y * 5.5 + warp * 2.5), 4);
+    float patchy = smoothstep(0.35, 0.75, fbm2(p * 0.55 + 21.0, 3));
+    float a = smoothstep(0.42, 0.80, streak) * patchy * smoothstep(0.04, 0.25, d.y) * 0.65 * (1.0 - rainStrength);
+    float day = dayFactor(sunD.y);
+    vec3 c = mix(vec3(0.012, 0.016, 0.040), sunColorAt(sunD.y) * 0.85 + vec3(0.10, 0.12, 0.16), day);
+    c += vec3(1.0, 0.40, 0.22) * twilightFactor(sunD.y) * 0.45;
+    return vec4(c, a);
+}
+#endif
+
+/* 0 = open sun .. 1 = fully under a cloud. wp: world position, L: to the light. */
+float cloudShadow(vec3 wp, vec3 L) {
+#if defined(CLOUDS) && CLOUD_SHADOWS == 1
+    float up = max(L.y, 0.18);
+  #if CLOUD_STYLE == 1
+    vec2 p = wp.xz + L.xz / up * max(230.0 - wp.y, 0.0);
+    return smoothstep(0.02, 0.45, cloudMap(p));
+  #else
+    vec2 p = wp.xz + L.xz / up * max(190.0 - wp.y, 0.0);
+    vec2 c = floor((p + vec2(frameTimeCounter * CLOUD_SPEED * 1.2, 0.0)) / 12.0);
+    return cloudCell(c, 0.80 - CLOUD_AMOUNT * 0.42 - rainStrength * 0.16, 0.0) * 0.8;
+  #endif
+#else
+    return 0.0;
+#endif
+}
+
 /* ------------------------------------------------------------ full sky pass */
 vec3 renderSky(vec3 d, vec3 moonTex) {
     vec3 sunD = sunDirW();
@@ -312,7 +463,11 @@ vec3 renderSky(vec3 d, vec3 moonTex) {
     float cloudA = 0.0;
     vec4 cl = vec4(0.0);
 #ifdef CLOUDS
+  #if CLOUD_STYLE == 1
+    cl = cloudVolume(d, sunD, moonD);
+  #else
     cl = cloudLayer(d, sunD, moonD);
+  #endif
     cloudA = cl.a;
 #endif
     float open = 1.0 - cloudA;
@@ -354,7 +509,27 @@ vec3 renderSky(vec3 d, vec3 moonTex) {
     }
 #endif
 
+#if CIRRUS == 1
+    vec4 ci = cirrusLayer(d, sunD);
+    col = mix(col, ci.rgb, ci.a);
+#endif
     col = mix(col, cl.rgb, cl.a);
+#if SKY_THEME > 0
+    {
+        float h = saturate(d.y);
+        float l = luma(col);
+  #if SKY_THEME == 1
+        vec3 th = mix(vec3(1.0, 0.16, 0.45), vec3(0.04, 0.01, 0.18), smoothstep(0.0, 0.55, h));
+        float band = smoothstep(0.92, 1.0, abs(sin(h * 70.0 - frameTimeCounter))) * (1.0 - smoothstep(0.02, 0.28, h));
+        th += vec3(0.1, 0.8, 1.0) * band * 0.7;
+  #elif SKY_THEME == 2
+        vec3 th = mix(vec3(0.55, 0.95, 0.25), vec3(0.10, 0.03, 0.22), smoothstep(0.0, 0.7, h));
+  #else
+        vec3 th = mix(vec3(1.0, 0.55, 0.75), vec3(0.30, 0.65, 1.0), smoothstep(0.0, 0.6, h));
+  #endif
+        col = pow(th, vec3(1.7)) * (0.20 + 0.45 * min(l, 1.0));
+    }
+#endif
     return col;
 }
 

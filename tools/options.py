@@ -331,7 +331,7 @@ VALUE_LABELS = {
     "CREDIT_LINK": {"0": "\u00a79\u2605"},
 }
 
-PROFILE_LABELS = {"REAL_LIFE": "\u00a7e\u00a7lReal Life (very heavy)", "MAX_VERSTAPPEN": "\u00a76\u00a7lMax Verstappen (max FPS)", "LOW": "\u00a7a\u00a7lLow (fastest)",
+PROFILE_LABELS = {"REAL_MOBILE": "\u00a7aReal Life Mobile", "REAL_LIFE": "\u00a7e\u00a7lReal Life (very heavy)", "MAX_VERSTAPPEN": "\u00a76\u00a7lMax Verstappen (max FPS)", "LOW": "\u00a7a\u00a7lLow (fastest)",
                   "MEDIUM": "\u00a7b\u00a7lMedium (recommended)", "HIGH": "\u00a7d\u00a7lHigh", "EXTREME": "\u00a74\u00a7lEXTREME"}
 
 SCREEN_COLORS = {"REALISM": "e", "SURFACES": "6", "FUN": "d", "LIGHTING": "e", "SHADOWS": "7", "SKY": "b", "METEORS": "d", "CLOUDS": "f", "ATMOSPHERE": "3",
@@ -378,3 +378,8 @@ PROFILES["REAL_LIFE"] = _merge(PROFILES["EXTREME"], (
     "GOLDEN_LIGHT=2 REAL_SKY=1 CLOUD_STYLE=1 CIRRUS=1 VOL_SAMPLES=24 ORE_GLOW=0 AUTO_EXPOSURE=1 SHARPEN=0.25 TONEMAP=3 "
     "COLOR_SCHEME=0 SATURATION=1.0 CONTRAST=1.05 BLOOM_STRENGTH=0.2 BLOOM_THRESHOLD=1.2 VIGNETTE=0.2 FOG_DENSITY=0.5 "
     "PIXEL_SHADOWS=0 SHADOW_RES=3072 SHADOW_DISTANCE=128.0 !AURORA !ANDROMEDA !COMETS METEOR_RATE=1"))
+
+# Real Life look for phones: Medium's cost plus only the cheap realism
+PROFILES["REAL_MOBILE"] = _merge(PROFILES["MEDIUM"], (
+    "GOLDEN_LIGHT=2 REAL_SKY=1 FOLIAGE_SSS=1 TONEMAP=3 COLOR_SCHEME=0 SATURATION=1.0 "
+    "PIXEL_SHADOWS=0 !AURORA !ANDROMEDA !COMETS"))

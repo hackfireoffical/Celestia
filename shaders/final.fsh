@@ -75,6 +75,19 @@ void main() {
     vec2 q = texcoord * 2.0 - 1.0;
     o *= 1.0 - VIGNETTE * dot(q, q) * 0.5;
 
+#if FROST_EDGE == 1
+    {
+        float open = smoothstep(150.0, 230.0, float(eyeBrightnessSmooth.y));
+        vec2 fp = (texcoord - 0.5) * 2.0;
+        float edge = smoothstep(0.95, 1.38, length(fp));
+        if (open * edge > 0.0) {
+            vec2 n = texcoord * vec2(aspectRatio, 1.0);
+            float ice = vnoise2(n * 22.0) * 0.55 + vnoise2(n * 61.0) * 0.45;
+            float frost = smoothstep(0.62 - edge * 0.45, 0.95, ice) * edge * open;
+            o = mix(o, vec3(0.80, 0.89, 1.0) * mix(1.0, 0.35, night), frost * 0.55);
+        }
+    }
+#endif
     o = funColor(o, texcoord, uv);
 
     o += (ign(gl_FragCoord.xy + vec2(mod(float(frameCounter), 64.0) * 5.588)) - 0.5) / 255.0;

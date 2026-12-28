@@ -257,6 +257,19 @@ void main() {
 
     torch *= 1.0 + 0.05 * FLICKER_STRENGTH * sin(frameTimeCounter * 9.0) * sin(frameTimeCounter * 5.3);
 
+    float snow = 0.0;
+#if SNOW_COVER > 0 && defined(TERRAIN) && !defined(DIM_END) && !defined(DIM_NETHER)
+    vec3 snowP = (gbufferModelViewInverse * vec4(viewPos, 1.0)).xyz + mod(cameraPosition, 512.0);
+    if (matId < MAT_EMIT_HI - 0.5 || matId > MAT_PORTAL + 0.5) {
+        float drift = vnoise2(snowP.xz * 0.35) * 0.65 + vnoise2(floor(snowP.xz * 16.0) / 16.0 * 2.7) * 0.35;
+        snow = smoothstep(0.82, 0.96, sl) * smoothstep(0.55, 0.95, Nw.y);
+        snow *= (SNOW_COVER == 2) ? 0.96 : smoothstep(0.28, 0.62, drift);
+        snow *= 1.0 - smoothstep(0.62, 0.85, bl);        /* torches melt it */
+        if (matId > MAT_LEAVES - 0.5 && matId < MAT_PLANT + 0.5) snow *= 0.55;
+        albedo = mix(albedo, vec3(0.74, 0.80, 0.90) * (0.93 + 0.07 * drift), snow);
+    }
+#endif
+
     float wet = 0.0;
 #if RAIN_EFFECTS == 1 && defined(TERRAIN) && !defined(DIM_END) && !defined(DIM_NETHER)
     wet = wetness * smoothstep(0.85, 0.97, sl) * smoothstep(0.6, 0.95, Nw.y);
@@ -271,6 +284,13 @@ void main() {
     vec3 color = albedo * light;
     vec3 rel = (gbufferModelViewInverse * vec4(viewPos, 1.0)).xyz;
     vec3 worldP = rel + mod(cameraPosition, 512.0);
+    if (snow > 0.3) {
+        /* tiny ice crystals that twinkle as you move */
+        float h = hash13(floor(worldP * 16.0 + 0.01));
+        float tw = pow(0.5 + 0.5 * sin(h * 700.0 + dot(normalize(viewPos), vec3(31.0, 47.0, 23.0)) + frameTimeCounter * 1.5), 8.0);
+        float near = 1.0 - smoothstep(10.0, 26.0, length(viewPos));
+        color += (sunL * direct + torch + ambS * 0.6) * step(0.975, h) * tw * near * snow * 2.2;
+    }
 
 #if FOLIAGE_SSS == 1 && defined(TERRAIN)
     if (foliage) {

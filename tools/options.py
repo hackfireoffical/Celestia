@@ -39,6 +39,7 @@ SCREENS = {
     "CAMERA": ["MOTION_BLUR", "MOTION_BLUR_STRENGTH"],
     "ADVANCED": ["GODRAY_SAMPLES", "SHADOW_BIAS", "RAIN_SLANT", "RIPPLE_DISTANCE", "STORM_DARKNESS",
                  "FLICKER_STRENGTH", "RAINBOW", "SCHEME_STRENGTH", "VIBRANCE"],
+    "SNOW": ["SNOWFALL", "SNOW_COVER", "FROST_EDGE"],
     "END": ["END_NEBULA", "END_SATURN", "END_BLACK_HOLE"],
     "CREDITS": ["CREDIT_AUTHOR", "CREDIT_LINK"],
 }
@@ -61,6 +62,7 @@ SCREEN_LABELS = {
     "CAMERA": "Camera",
     "ADVANCED": "Advanced",
     "END": "The End",
+    "SNOW": "Cozy Snow",
 }
 
 S = lambda *v: [str(x) for x in v]
@@ -253,6 +255,10 @@ OPTIONS = [
     ('MIRROR_MODE', '0', ['0', '1', '2'], 'Mirror Tricks', 'Mirror or kaleidoscope view.'),
     ('UPSIDE_DOWN', '0', ['0', '1'], 'Upside Down', 'Flips the world. The HUD stays upright.'),
     ('RAINBOW_VISION', '0', ['0', '1'], 'Rainbow Vision', 'Colours slowly cycle.'),
+    # ---- snow
+    ('SNOWFALL', '2', ['0', '1', '2', '3'], 'Falling Snow', 'Soft flakes drifting around you under open sky. Cost: low to medium.'),
+    ('SNOW_COVER', '1', ['0', '1', '2'], 'Snow On Ground', 'Snow settles under open sky and melts near torches. Visual only. Cost: low.'),
+    ('FROST_EDGE', '1', ['0', '1'], 'Frosty Screen Edges', 'Delicate frost in the screen corners outdoors. Cost: very low.'),
     # ---- the end
     ("END_NEBULA", True, None, "End Nebula", "Violet and teal nebula clouds in the End sky. Cost: low."),
     ("END_SATURN", True, None, "End Ringed Planet",
@@ -262,6 +268,9 @@ OPTIONS = [
 ]
 
 VALUE_LABELS = {
+    'SNOWFALL': {'0': 'Off', '1': 'Flurries', '2': 'Cozy', '3': 'Blizzard'},
+    'SNOW_COVER': {'0': 'Off', '1': 'Dusting', '2': 'Deep'},
+    'FROST_EDGE': {'0': 'Off', '1': 'On'},
     'FIREFLIES': {'0': 'Off', '1': 'On'},
     'FLASHLIGHT': {'0': 'Off', '1': 'On'},
     'SONAR': {'0': 'Off', '1': 'On'},
@@ -336,7 +345,7 @@ PROFILE_LABELS = {"REAL_MOBILE": "\u00a7aReal Life Mobile", "REAL_LIFE": "\u00a7
 
 SCREEN_COLORS = {"REALISM": "e", "SURFACES": "6", "FUN": "d", "LIGHTING": "e", "SHADOWS": "7", "SKY": "b", "METEORS": "d", "CLOUDS": "f", "ATMOSPHERE": "3",
                  "EFFECTS": "c", "WATER": "9", "FOLIAGE": "a", "POST": "6", "CAMERA": "2", "ADVANCED": "8",
-                 "END": "5", "CREDITS": "6"}
+                 "END": "5", "CREDITS": "6", "SNOW": "b"}
 
 PROFILES = {
     "MAX_VERSTAPPEN": "!SHADOWS !STARS !MILKY_WAY !AURORA !SHOOTING_STARS !CLOUDS !BLOOM !WATER_WAVES !WAVING !END_NEBULA !END_SATURN !END_BLACK_HOLE SHADOW_RES=512 SHADOW_DISTANCE=48.0 SHADOW_QUALITY=0 COLORED_SHADOWS=0 PIXEL_SHADOWS=0 SKY_QUALITY=0 GODRAYS=0 MOTION_BLUR=0 WATER_REFLECTION=0 RAIN_EFFECTS=0 LIGHTNING_FLASH=0 RAINBOW=0 COLOR_SCHEME=0 DYNAMIC_LIGHT=0 LENS_FLARE=0 SATURATION=0.8 !COMETS !ANDROMEDA SCREEN_DROPS=0 CLOUD_MERGE=0 NETHER_HEAT=0 NETHER_EMBERS=0 PORTAL_3D=0",
@@ -363,10 +372,10 @@ _BASE = ("REAL_SKY=0 CLOUD_STYLE=0 CIRRUS=0 CLOUD_SHADOWS=0 VOL_LIGHT=0 VOL_SAMP
          "GOLDEN_LIGHT=0 AUTO_NORMALS=0 BUMP_DEPTH=1.0 PARALLAX=0 LABPBR=0 MATERIALS=0 BOUNCE_LIGHT=0 AERIAL=0 REAL_WATER=0 TAA=0 NIGHT_EYES=0 "
          "SHARPEN=0.0 DEPTH_OF_FIELD=0 TONEMAP=0 EXPOSURE=1.0 CONTRAST=1.05 BLOOM_STRENGTH=0.35 "
          "BLOOM_THRESHOLD=1.0 FOG_DENSITY=1.0 VIGNETTE=0.2 CLOUD_AMOUNT=0.45")
-_BASE += " FIREFLIES=0"
+_BASE += " FIREFLIES=0 SNOWFALL=2 SNOW_COVER=1 FROST_EDGE=1"
 _EXTRA = {
-    "MAX_VERSTAPPEN": "",
-    "LOW": "",
+    "MAX_VERSTAPPEN": "SNOWFALL=0 SNOW_COVER=0 FROST_EDGE=0",
+    "LOW": "SNOWFALL=1",
     "MEDIUM": "FOLIAGE_SSS=1",
     "HIGH": "GOLDEN_LIGHT=1 FOLIAGE_SSS=1 AO=1 CLOUD_SHADOWS=1 SURFACE_SHINE=1 CAUSTICS=1",
     "EXTREME": ("GOLDEN_LIGHT=1 FIREFLIES=1 FOLIAGE_SSS=1 AO=2 CLOUD_SHADOWS=1 SURFACE_SHINE=1 CAUSTICS=1 VOL_LIGHT=1 VOL_SAMPLES=16 "

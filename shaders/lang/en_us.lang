@@ -26,6 +26,7 @@ screen.POST=§6§lPost-Processing & Colour
 screen.CAMERA=§2§lCamera
 screen.ADVANCED=§8§lAdvanced
 screen.END=§5§lThe End
+screen.SNOW=§b§lCozy Snow
 
 option.SUN_STRENGTH=§eSun / Moon Light
 option.SUN_STRENGTH.comment=Strength of the direct sun and moon light. Cost: none.
@@ -575,6 +576,24 @@ option.RAINBOW_VISION=§dRainbow Vision
 option.RAINBOW_VISION.comment=Colours slowly cycle.
 value.RAINBOW_VISION.0=Off
 value.RAINBOW_VISION.1=On
+
+option.SNOWFALL=§bFalling Snow
+option.SNOWFALL.comment=Soft flakes drifting around you under open sky. Cost: low to medium.
+value.SNOWFALL.0=Off
+value.SNOWFALL.1=Flurries
+value.SNOWFALL.2=Cozy
+value.SNOWFALL.3=Blizzard
+
+option.SNOW_COVER=§bSnow On Ground
+option.SNOW_COVER.comment=Snow settles under open sky and melts near torches. Visual only. Cost: low.
+value.SNOW_COVER.0=Off
+value.SNOW_COVER.1=Dusting
+value.SNOW_COVER.2=Deep
+
+option.FROST_EDGE=§bFrosty Screen Edges
+option.FROST_EDGE.comment=Delicate frost in the screen corners outdoors. Cost: very low.
+value.FROST_EDGE.0=Off
+value.FROST_EDGE.1=On
 
 option.END_NEBULA=§5End Nebula
 option.END_NEBULA.comment=Violet and teal nebula clouds in the End sky. Cost: low.

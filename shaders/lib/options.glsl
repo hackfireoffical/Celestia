@@ -131,6 +131,9 @@
 #define MIRROR_MODE 0 //[0 1 2]
 #define UPSIDE_DOWN 0 //[0 1]
 #define RAINBOW_VISION 0 //[0 1]
+#define SNOWFALL 2 //[0 1 2 3]
+#define SNOW_COVER 1 //[0 1 2]
+#define FROST_EDGE 1 //[0 1]
 #define END_NEBULA
 #define END_SATURN
 #define END_BLACK_HOLE

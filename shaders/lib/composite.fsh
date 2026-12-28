@@ -11,6 +11,9 @@
 #include "/lib/uniforms.glsl"
 #include "/lib/atmos.glsl"
 #include "/lib/endsky.glsl"
+#if SNOWFALL > 0 && !defined(DIM_END) && !defined(DIM_NETHER)
+#include "/lib/snow.glsl"
+#endif
 
 uniform sampler2D colortex0;
 uniform sampler2D depthtex0;
@@ -357,6 +360,18 @@ void main() {
                 if (night) flare = vec3(luma(flare)) * vec3(0.45, 0.60, 1.0) * 0.6;
                 color += flare * power * LENS_FLARE_STRENGTH;
             }
+        }
+    }
+#endif
+
+#if SNOWFALL > 0 && !defined(DIM_END) && !defined(DIM_NETHER)
+    if (isEyeInWater == 0) {
+        float outside = smoothstep(150.0, 230.0, float(eyeBrightnessSmooth.y));
+        if (outside > 0.0) {
+            float flake = snowfall(dirW, (isSky || depth < 0.56) ? 1000.0 : dist);
+            if (depth < 0.56) flake = 0.0;      /* never over the hand */
+            vec3 tint = mix(vec3(0.16, 0.21, 0.36), vec3(0.90, 0.93, 1.0), dayFactor(sunD.y));
+            color = mix(color, tint, flake * outside * 0.9);
         }
     }
 #endif

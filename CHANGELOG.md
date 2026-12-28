@@ -6,6 +6,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ---
 
+## [2_1.7.0] - 2026-12-28
+
+### Added
+- Cozy Snow menu: falling snow (flurries, cozy, blizzard), snow on the ground with ice sparkles that melts near torches, and frosty screen edges.
+
+---
+
 ## [2_1.6.1] - 2026-12-28
 
 ### Added

@@ -1,0 +1,33 @@
+name: Apply 2_1.8.0 update
+
+on:
+  push:
+    branches: [main]
+    paths: [.github/apply_180.py]
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply, verify and commit
+        run: |
+          python3 .github/apply_180.py
+          python3 tools/generate_lang.py
+          git add shaders tools CHANGELOG.md
+          tree=$(git write-tree)
+          got=$(git rev-parse $tree:shaders $tree:tools $tree:CHANGELOG.md | tr '\n' ' ')
+          want="fac39972bfb907bba0fbb0202cef2bad776aac6d 9d160257f2b2e363885bfcb7e4c288e83204f924 0a24dcd9d42b562ce2cc2bfc71dbe511fe4fec17 "
+          echo "got:  $got"
+          echo "want: $want"
+          test "$got" = "$want"
+          git rm -q .github/apply_180.py .github/workflows/apply-180.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Celestia 2_1.8.0: performance, menu groups, new sun and moon"
+          git push

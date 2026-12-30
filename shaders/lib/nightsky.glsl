@@ -278,6 +278,9 @@ void cometEvent(float t, float SLOT, float prob, float seed, float bigThr, vec2 
 
 /* Linear-light amount to ADD on top of the night gradient. */
 vec3 cmNightExtras(vec3 d, vec3 sunD, vec3 moonD) {
+#if !defined(STARS) && !defined(MILKY_WAY) && !defined(ANDROMEDA) && !defined(AURORA) && !defined(SHOOTING_STARS) && !defined(COMETS)
+    return vec3(0.0);
+#endif
     if (d.y <= -0.30) return vec3(0.0);
     float t = frameTimeCounter;
     float wd = float(worldDay);

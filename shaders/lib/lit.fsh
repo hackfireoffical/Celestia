@@ -53,11 +53,16 @@ varying vec3 ambSky;
 varying vec3 ambGround;
 
 #ifdef WATER
-float waveH(vec2 p, float t) {
-    vec2 w = p + 0.6 * vec2(vnoise2(p * 0.23 + t * 0.11), vnoise2(p * 0.23 - t * 0.09 + 7.0));
-    return vnoise2(w * 0.55 + vec2(t * 0.30, t * 0.17)) * 0.62
-         + vnoise2(w * 1.35 - vec2(t * 0.42, -t * 0.27)) * 0.28
-         + vnoise2(w * 3.60 + vec2(-t * 0.65, t * 0.80)) * 0.07;
+vec2 waveWarp(vec2 p, float t) {
+    return p + 0.6 * vec2(vnoise2(p * 0.23 + t * 0.11), vnoise2(p * 0.23 - t * 0.09 + 7.0));
+}
+float waveH(vec2 w, float t) {
+    float h = vnoise2(w * 0.55 + vec2(t * 0.30, t * 0.17)) * 0.62
+            + vnoise2(w * 1.35 - vec2(t * 0.42, -t * 0.27)) * 0.28;
+  #if SKY_QUALITY > 0
+    h += vnoise2(w * 3.60 + vec2(-t * 0.65, t * 0.80)) * 0.07;
+  #endif
+    return h;
 }
 #endif
 
@@ -209,9 +214,10 @@ void main() {
             vec3 wp = (gbufferModelViewInverse * vec4(viewPos, 1.0)).xyz + cameraPosition;
             float t = frameTimeCounter;
             float e = 0.15;
-            float h0 = waveH(wp.xz, t);
-            float hx = waveH(wp.xz + vec2(e, 0.0), t);
-            float hz = waveH(wp.xz + vec2(0.0, e), t);
+            vec2 w = waveWarp(wp.xz, t);
+            float h0 = waveH(w, t);
+            float hx = waveH(w + vec2(e, 0.0), t);
+            float hz = waveH(w + vec2(0.0, e), t);
             float s = 0.42 * WATER_WAVE_STRENGTH / (1.0 + length(viewPos) * 0.025);
             vec2 grad = vec2(hx - h0, hz - h0) / e * s;
   #if REAL_WATER == 1
@@ -260,9 +266,10 @@ void main() {
     float snow = 0.0;
 #if SNOW_COVER > 0 && defined(TERRAIN) && !defined(DIM_END) && !defined(DIM_NETHER)
     vec3 snowP = (gbufferModelViewInverse * vec4(viewPos, 1.0)).xyz + mod(cameraPosition, 512.0);
-    if (matId < MAT_EMIT_HI - 0.5 || matId > MAT_PORTAL + 0.5) {
+    float open = smoothstep(0.82, 0.96, sl) * smoothstep(0.55, 0.95, Nw.y);
+    if (open > 0.0 && (matId < MAT_EMIT_HI - 0.5 || matId > MAT_PORTAL + 0.5)) {
         float drift = vnoise2(snowP.xz * 0.35) * 0.65 + vnoise2(floor(snowP.xz * 16.0) / 16.0 * 2.7) * 0.35;
-        snow = smoothstep(0.82, 0.96, sl) * smoothstep(0.55, 0.95, Nw.y);
+        snow = open;
         snow *= (SNOW_COVER == 2) ? 0.96 : smoothstep(0.28, 0.62, drift);
         snow *= 1.0 - smoothstep(0.62, 0.85, bl);        /* torches melt it */
         if (matId > MAT_LEAVES - 0.5 && matId < MAT_PLANT + 0.5) snow *= 0.55;
@@ -284,7 +291,7 @@ void main() {
     vec3 color = albedo * light;
     vec3 rel = (gbufferModelViewInverse * vec4(viewPos, 1.0)).xyz;
     vec3 worldP = rel + mod(cameraPosition, 512.0);
-    if (snow > 0.3) {
+    if (snow > 0.3 && dot(viewPos, viewPos) < 676.0) {
         /* tiny ice crystals that twinkle as you move */
         float h = hash13(floor(worldP * 16.0 + 0.01));
         float tw = pow(0.5 + 0.5 * sin(h * 700.0 + dot(normalize(viewPos), vec3(31.0, 47.0, 23.0)) + frameTimeCounter * 1.5), 8.0);

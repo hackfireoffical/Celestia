@@ -27,6 +27,11 @@ screen.CAMERA=§2§lCamera
 screen.ADVANCED=§8§lAdvanced
 screen.END=§5§lThe End
 screen.SNOW=§b§lCozy Snow
+screen.G_LIGHT=§e§lLight & Shadows
+screen.G_SKY=§b§lSky & Weather
+screen.G_WORLD=§a§lWorld & Dimensions
+screen.G_IMAGE=§6§lImage & Camera
+screen.G_REAL=§c§lReal Life (heavy)
 
 option.SUN_STRENGTH=§eSun / Moon Light
 option.SUN_STRENGTH.comment=Strength of the direct sun and moon light. Cost: none.

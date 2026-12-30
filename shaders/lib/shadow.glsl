@@ -36,6 +36,9 @@ vec3 shadowTap(vec2 uv, float z) {
  * space, nl: dot(normal, light direction). Returns 1 lit .. 0 fully shadowed. */
 vec3 getShadow(vec3 viewPos, vec3 normalW, float nl) {
     nl = saturate(nl);
+    /* past the shadow distance everything is lit: skip all the texture reads */
+    float fd = length(viewPos) / shadowDistance;
+    if (fd >= 1.0) return vec3(1.0);
     vec3 wp = (gbufferModelViewInverse * vec4(viewPos, 1.0)).xyz;
 #if PIXEL_SHADOWS > 0
     /* one shadow value per block texel, like Vibrant Visuals: snap along the face only */
@@ -48,7 +51,6 @@ vec3 getShadow(vec3 viewPos, vec3 normalW, float nl) {
     vec4 sp = shadowProjection * (shadowModelView * vec4(wp, 1.0));
     sp.xy = distortShadow(sp.xy);
     vec3 sc = sp.xyz * 0.5 + 0.5;
-    float fd = length(viewPos) / shadowDistance;
     float fade = smoothstep(0.80, 1.0, fd);
     if (sc.x < 0.0 || sc.x > 1.0 || sc.y < 0.0 || sc.y > 1.0 || sc.z > 1.0) return vec3(1.0);
 

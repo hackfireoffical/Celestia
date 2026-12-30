@@ -3,6 +3,18 @@
  * Falling snow drawn on world-anchored planes, so flakes parallax as you walk
  * and hide behind blocks. Returns coverage 0..1.
  */
+/* fewer planes for lighter snow: the cost is per screen pixel */
+#if SNOWFALL == 1
+  #define SNOW_PLANES 2
+  #define SNOW_REACH 10.0
+#elif SNOWFALL == 2
+  #define SNOW_PLANES 3
+  #define SNOW_REACH 14.0
+#else
+  #define SNOW_PLANES 4
+  #define SNOW_REACH 20.0
+#endif
+
 float snowPlane(vec2 p, float t, float px, float density) {
     p.y += frameTimeCounter * 0.8;
     p.x += sin(p.y * 0.9 + frameTimeCounter * 0.4) * 0.25;
@@ -29,14 +41,14 @@ float snowfall(vec3 dirW, float dist) {
         float weight = smoothstep(0.15, 0.65, abs(v));
         if (weight <= 0.0) continue;
         float first = (v > 0.0) ? floor(o / 3.0) + 1.0 : ceil(o / 3.0) - 1.0;
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < SNOW_PLANES; i++) {
             float k = first + float(i) * sign(v);
             float t = (k * 3.0 - o) / v;
-            if (t > dist || t > 20.0) break;
+            if (t > dist || t > SNOW_REACH) break;
             vec3 hit = cam + d * t;
             vec2 p = (axis == 0) ? hit.zy : hit.xy;
             p.x += wind + mod(k, 256.0) * 1.37;
-            float fade = smoothstep(0.4, 1.8, t) * (1.0 - smoothstep(9.0, 20.0, t));
+            float fade = smoothstep(0.4, 1.8, t) * (1.0 - smoothstep(SNOW_REACH * 0.5, SNOW_REACH, t));
             sum += snowPlane(p, t, t * 0.0016, density) * fade * weight;
         }
     }

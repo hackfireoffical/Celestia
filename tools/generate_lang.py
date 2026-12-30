@@ -71,12 +71,16 @@ def options_glsl() -> str:
 def properties() -> str:
     out = [PROPS_HEADER]
     screens = list(O.SCREENS)
-    out.append("screen = <profile> <empty> " + " ".join(f"[{s}]" for s in screens))
+    grouped = {s for _l, _c, subs in O.GROUPS.values() for s in subs}
+    top = list(O.GROUPS) + [s for s in screens if s not in grouped]
+    out.append("screen = <profile> <empty> " + " ".join(f"[{s}]" for s in top))
     out.append("")
     for s, names in O.SCREENS.items():
         for n in names:
             assert n in OPT, f"unknown option {n} in screen {s}"
         out.append(f"screen.{s} = " + " ".join(names))
+    for g, (_l, _c, subs) in O.GROUPS.items():
+        out.append(f"screen.{g} = " + " ".join(f"[{s}]" for s in subs))
     out.append("")
     placed = {n for names in O.SCREENS.values() for n in names}
     missing = [n for n in OPT if n not in placed]
@@ -100,6 +104,8 @@ def lang() -> str:
     out.append("")
     for s, label in O.SCREEN_LABELS.items():
         out.append(f"screen.{s}=\u00a7{O.SCREEN_COLORS[s]}\u00a7l{label}")
+    for g, (label, color, _s) in O.GROUPS.items():
+        out.append(f"screen.{g}=\u00a7{color}\u00a7l{label}")
     out.append("")
     for name, _d, values, label, comment in O.OPTIONS:
         color = next(O.SCREEN_COLORS[s] for s, n in O.SCREENS.items() if name in n)

@@ -48,6 +48,8 @@ uniform ivec2 eyeBrightnessSmooth;
 const int   shadowMapResolution = SHADOW_RES;
 const float shadowDistance      = SHADOW_DISTANCE;
 const float shadowIntervalSize  = 2.0;
+/* do not draw shadow casters beyond the shadow distance */
+const float shadowDistanceRenderMul = 1.0;
 const float sunPathRotation     = -20.0;
 /* slow "wetness" drives the storm cloud break-up */
 const float wetnessHalflife     = 300.0;

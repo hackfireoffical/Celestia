@@ -111,9 +111,12 @@ vec3 skyDayColor(vec3 d, vec3 sunD) {
     }
 #endif
 
-    vec3 zenith  = mix(vec3(0.07, 0.24, 0.74), vec3(0.16, 0.14, 0.46), tw * 0.7);
+    vec3 zenith  = mix(vec3(0.05, 0.21, 0.70), vec3(0.16, 0.14, 0.46), tw * 0.7);
     vec3 horizon = mix(vec3(0.48, 0.73, 0.92), vec3(0.98, 0.52, 0.36), tw);
     vec3 c = mix(zenith, horizon, pow(1.0 - up, 3.5));
+    /* pale haze resting on the horizon */
+    float low = sq(sq(1.0 - up));
+    c = mix(c, vec3(0.72, 0.84, 0.95), sq(low) * 0.45 * (1.0 - tw));
     c = mix(c, horizon * 0.55, saturate(-d.y * 2.0));
 
     float cg = max(dot(d, sunD), 0.0);
@@ -131,7 +134,11 @@ vec3 skyNightColor(vec3 d) {
 /* Sky gradient only: no stars, clouds or discs. Used for fog and reflections. */
 vec3 skyBase(vec3 d, vec3 sunD) {
     float day = dayFactor(sunD.y);
-    vec3 c = mix(skyNightColor(d), skyDayColor(d, sunD), day);
+    /* only work out the sky that is actually visible */
+    vec3 c;
+    if (day >= 1.0) c = skyDayColor(d, sunD);
+    else if (day <= 0.0) c = skyNightColor(d);
+    else c = mix(skyNightColor(d), skyDayColor(d, sunD), day);
     /* civil/nautical dusk: a violet-to-orange horizon glow that outlasts the sun */
     float dusk = smoothstep(-0.32, -0.05, sunD.y) * (1.0 - smoothstep(-0.05, 0.10, sunD.y));
     vec2 hd = normalize(d.xz + vec2(1.0e-4));
@@ -476,26 +483,39 @@ vec3 renderSky(vec3 d, vec3 moonTex) {
     float nightAmt = night * open * rainDim;
     if (nightAmt > 0.003) col += cmNightExtras(d, sunD, moonD) * nightAmt;
 
-    /* sun disc and glow */
+    /* sun: soft-edged disc with a darker rim, warm corona and slow rays.
+     * Skipped for pixels that are nowhere near it. */
     float cs = dot(d, sunD);
-    float ang = acos(clamp(cs, -1.0, 1.0));
-    float sr = 0.032 * SUN_SIZE;
-    float disc = 1.0 - smoothstep(sr * 0.85, sr, ang);
-    float sunGlow = exp(-ang * 22.0 / SUN_SIZE) * 0.22;
-    if (cs > 0.96) {
+    if (cs > 0.90) {
+        float ang = acos(clamp(cs, -1.0, 1.0));
+        float sr = 0.034 * SUN_SIZE;
+        float disc = 1.0 - smoothstep(sr * 0.90, sr, ang);
+        float limb = sqrt(saturate(1.0 - sq(ang / sr)));
+        vec3 sunC = sunColorAt(sunH);
+        vec3 core = mix(sunC, vec3(1.0, 0.97, 0.90), limb * 0.65) * (3.2 + 2.2 * limb);
+        float near = smoothstep(0.90, 0.97, cs);
+        float corona = exp(-ang * 55.0 / SUN_SIZE) * 0.55 + exp(-ang * 16.0 / SUN_SIZE) * 0.16;
         vec3 sx = normalize(cross(sunD, vec3(0.0, 0.0, 1.0)));
         vec2 q = vec2(dot(d, sx), dot(d, cross(sunD, sx)));
         float a = atan(q.y, q.x + 1.0e-6);
-        float rays = 0.5 + 0.25 * sin(a * 11.0 + frameTimeCounter * 0.35) + 0.25 * sin(a * 7.0 - frameTimeCounter * 0.22);
-        sunGlow += rays * exp(-ang * 30.0 / SUN_SIZE) * 0.16;
+        float rays = 0.5 + 0.25 * sin(a * 12.0 + frameTimeCounter * 0.25) + 0.25 * sin(a * 8.0 - frameTimeCounter * 0.18);
+        corona += rays * exp(-ang * 24.0 / SUN_SIZE) * 0.12;
+        vec3 sun = core * disc + sunC * vec3(1.0, 0.88, 0.70) * corona * near * (1.0 - disc);
+        col += sun * open * horizonFade * (1.0 - rainStrength * 0.8);
     }
-    col += sunColorAt(sunH) * (disc * 4.0 + sunGlow) * open * horizonFade * (1.0 - rainStrength * 0.8);
 
-    /* vanilla moon quad (phases, pixel look) plus a soft halo */
-    float mg = max(dot(d, moonD), 0.0);
-    vec3 halo = vec3(0.25, 0.32, 0.65) * (pow(mg, 220.0) * 0.20 + pow(mg, 30.0) * 0.025);
-    halo *= 0.90 + 0.10 * sin(frameTimeCounter * 0.7);
-    col += (moonTex * 1.1 * (0.35 + 0.65 * night) + halo * night) * MOON_BRIGHTNESS * open * rainDim;
+    /* vanilla moon quad (phases, pixel look), tinted silver-blue, with a
+     * layered halo that is strongest at full moon */
+    float mg = dot(d, moonD);
+    vec3 halo = vec3(0.0);
+    if (mg > 0.85) {
+        float full = 0.35 + 0.65 * abs(4.0 - float(moonPhase)) * 0.25;
+        float ang = acos(clamp(mg, -1.0, 1.0));
+        halo = vec3(0.34, 0.44, 0.85) * (exp(-ang * 30.0) * 0.22 + exp(-ang * 9.0) * 0.05);
+        halo += vec3(0.22, 0.30, 0.55) * exp(-sq((ang - 0.17) / 0.018)) * 0.025;   /* faint ring */
+        halo *= full * smoothstep(0.85, 0.93, mg);
+    }
+    col += (moonTex * vec3(1.08, 1.14, 1.30) * (0.35 + 0.65 * night) + halo * night) * MOON_BRIGHTNESS * open * rainDim;
 
 #if RAINBOW == 1
     float bow = wetness * (1.0 - rainStrength) * smoothstep(0.05, 0.30, sunH) * smoothstep(0.0, 0.10, d.y);

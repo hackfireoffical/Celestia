@@ -6,6 +6,26 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ---
 
+## [2_1.8.0] - 2026-12-30
+
+### Performance
+- Falling snow draws fewer layers (Flurries 2, Cozy 3, Blizzard 4) and ground snow skips its noise where snow cannot settle.
+- Shadows: no shadow reads past the shadow distance, and no shadow casters drawn beyond it.
+- Water waves need about half the noise work on Low and Medium.
+- The sky only calculates the day or night colour that is visible.
+- Max Verstappen: no vignette, vibrance, torch flicker or empty night-sky pass.
+- Low: no snow, frost, lens flare, lens raindrops, Nether heat, rainbow, cloud merging, aurora, Andromeda or comets.
+- Medium: flurry snow, 1024 shadows without colour, no frost, lens flare, lens raindrops or leaf translucency.
+
+### Changed
+- A fresh install now starts on Medium.
+- Settings are grouped: Light & Shadows, Sky & Weather, World & Dimensions, Image & Camera, Real Life, Fun, Credits.
+- New sun with a darker rim, warm corona and soft rays.
+- New silver-blue moon with a layered halo and faint ring that follow the moon phase.
+- Deeper day sky with a pale horizon haze.
+
+---
+
 ## [2_1.7.0] - 2026-12-28
 
 ### Added
